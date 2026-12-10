@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đếm Ngược Ngày Lễ Việt Nam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Outfit:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <!-- Dynamic Morphing Aurora Background -->
+    <div class="bg-stage" aria-hidden="true">
+      <div class="aurora aurora-1"></div>
+      <div class="aurora aurora-2"></div>
+      <div class="aurora aurora-3"></div>
+      <div class="bg-grid"></div>
+      <!-- Subtle Dong Son Bronze Drum Watermark SVG -->
+      <svg class="dong-son-watermark" viewBox="0 0 400 400" fill="none">
+        <circle cx="200" cy="200" r="190" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8" />
+        <circle cx="200" cy="200" r="158" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="200" cy="200" r="126" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3 6" />
+        <circle cx="200" cy="200" r="92" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="200" cy="200" r="56" stroke="currentColor" stroke-width="1" />
+        <g stroke="currentColor" stroke-width="1.2" opacity="0.8">
+          <polygon points="200,152 211,185 246,185 218,206 228,240 200,219 172,240 182,206 154,185 189,185" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Interactive 60fps Particle Canvas -->
+    <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+    <div class="app-shell">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-badge">🇻🇳</span>
+          <div>
+            <div class="brand-title">Lịch Đếm Ngược Việt Nam</div>
+            <div class="brand-sub" id="today-date-label">Đang tải lịch hôm nay...</div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div class="filter-pills" role="tablist" aria-label="Bộ lọc ngày lễ">
+            <button class="pill-btn active" data-filter="all" role="tab" aria-selected="true">
+              Tất cả ngày lễ
+            </button>
+            <button class="pill-btn" data-filter="official" role="tab" aria-selected="false">
+              Nghỉ lễ chính thức
+            </button>
+          </div>
+
+          <button id="celebrate-btn" class="icon-pill" title="Bắn pháo hoa ăn mừng">
+            <span>🎆</span>
+            <span class="hide-sm">Pháo hoa</span>
+          </button>
+
+          <button id="sound-btn" class="icon-pill" title="Bật/tắt âm thanh tích tắc nhẹ" aria-pressed="false">
+            <span id="sound-icon">🔇</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hero Countdown Stage -->
+      <main class="hero-stage">
+        <div class="hero-meta">
+          <span class="category-chip" id="holiday-category">Nghỉ lễ chính thức</span>
+          <span class="date-chip" id="holiday-solar-date">--/--/----</span>
+          <span class="date-chip lunar-chip" id="holiday-lunar-date">--/-- ÂL</span>
+        </div>
+
+        <h1 class="hero-title" id="holiday-title">
+          <span class="title-emoji" id="holiday-emoji">🧧</span>
+          <span class="title-text" id="holiday-name">Tết Nguyên Đán</span>
+        </h1>
+
+        <p class="hero-tagline" id="holiday-tagline">Xuân sum vầy • An khang thịnh vượng</p>
+
+        <!-- HUGE COUNTDOWN DISPLAY -->
+        <section class="countdown-grid" id="countdown-grid" aria-live="polite">
+          <div class="time-card" data-unit="days">
+            <div class="card-glow"></div>
+            <div class="card-inner">
+              <div class="digit-window">
+                <span class="digit-value" id="val-days">00</span>
+              </div>
+              <div class="unit-label">NGÀY</div>
+            </div>
+          </div>
+
+          <div class="time-sep" aria-hidden="true"><span>:</span></div>
+
+          <div class="time-card" data-unit="hours">
+            <div class="card-glow"></div>
+            <div class="card-inner">
+              <div class="digit-window">
+                <span class="digit-value" id="val-hours">00</span>
+              </div>
+              <div class="unit-label">GIỜ</div>
+            </div>
+          </div>
+
+          <div class="time-sep" aria-hidden="true"><span>:</span></div>
+
+          <div class="time-card" data-unit="minutes">
+            <div class="card-glow"></div>
+            <div class="card-inner">
+              <div class="digit-window">
+                <span class="digit-value" id="val-minutes">00</span>
+              </div>
+              <div class="unit-label">PHÚT</div>
+            </div>
+          </div>
+
+          <div class="time-sep" aria-hidden="true"><span>:</span></div>
+
+          <div class="time-card is-seconds" data-unit="seconds">
+            <div class="card-glow"></div>
+            <div class="pulse-ring"></div>
+            <div class="card-inner">
+              <div class="digit-window">
+                <span class="digit-value" id="val-seconds">00</span>
+              </div>
+              <div class="unit-label">GIÂY</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Today Celebration Banner (shown when countdown hits 0 / isToday) -->
+        <div class="celebration-banner hidden" id="celebration-banner">
+          <div class="celebration-badge">🎉 HÔM NAY LÀ NGÀY LỄ!</div>
+          <p class="celebration-wish" id="celebration-wish"></p>
+        </div>
+
+        <!-- Cycle Progress & Description Card -->
+        <div class="insight-panel">
+          <div class="progress-row">
+            <span class="progress-label">Hành trình chờ đợi</span>
+            <span class="progress-pct" id="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill">
+              <span class="progress-spark"></span>
+            </div>
+          </div>
+          <p class="holiday-desc" id="holiday-desc"></p>
+        </div>
+      </main>
+
+      <!-- Holiday Selector Carousel / Grid -->
+      <section class="selector-section" aria-label="Danh sách các ngày lễ Việt Nam">
+        <div class="selector-header">
+          <h2>Các ngày lễ sắp tới</h2>
+          <span class="selector-hint">Chọn một ngày lễ để đếm ngược • Click nền trời để bắn pháo hoa ✨</span>
+        </div>
+        <div class="holiday-strip" id="holiday-strip"></div>
+      </section>
+    </div>
+
+    <script defer src="./src/lunar.js"></script>
+    <script defer src="./src/holidays.js"></script>
+    <script defer src="./src/particles.js"></script>
+    <script defer src="./src/app.js"></script>
+  </body>
+</html>
