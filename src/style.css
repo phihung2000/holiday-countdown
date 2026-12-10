@@ -26,6 +26,7 @@
 html,
 body {
   min-height: 100%;
+  min-height: 100dvh;
   background-color: var(--bg1);
   color: var(--text-main);
   font-family: var(--font-ui);
@@ -146,13 +147,15 @@ body {
   position: relative;
   z-index: 2;
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 24px 36px;
+  padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
+  gap: 22px;
 }
 
 .top-bar {
@@ -258,6 +261,63 @@ body {
 
 .icon-pill:active {
   transform: scale(0.96);
+}
+
+.accent-pill {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, rgba(16, 13, 24, 0.55));
+}
+
+.focus-toggle-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: rgba(16, 13, 24, 0.72);
+  box-shadow: 0 6px 24px var(--glow);
+}
+
+/* ==================== FOCUS MODE ==================== */
+body.focus-mode .brand,
+body.focus-mode .filter-pills,
+body.focus-mode #add-event-btn,
+body.focus-mode #celebrate-btn,
+body.focus-mode #sound-btn,
+body.focus-mode .hero-meta,
+body.focus-mode .insight-panel,
+body.focus-mode .selector-section {
+  display: none !important;
+}
+
+body.focus-mode .app-shell {
+  justify-content: center;
+  gap: 0;
+  padding-top: max(68px, env(safe-area-inset-top));
+  padding-bottom: max(48px, env(safe-area-inset-bottom));
+}
+
+body.focus-mode .top-bar {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
+  z-index: 20;
+  justify-content: flex-end;
+}
+
+body.focus-mode .hero-stage {
+  margin: auto 0;
+  padding: 12px 0;
+}
+
+body.focus-mode .hero-title {
+  font-size: clamp(2.2rem, 5.2vw, 4.2rem);
+}
+
+body.focus-mode .hero-tagline {
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  margin-bottom: 36px;
+}
+
+body.focus-mode .countdown-grid {
+  max-width: 1180px;
+  margin-bottom: 12px;
 }
 
 /* ==================== HERO STAGE ==================== */
@@ -711,7 +771,59 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
+}
+
+.holiday-item-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.delete-custom-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 77, 109, 0.18);
+  color: #ffb3c1;
+  font-size: 0.72rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.18s ease, color 0.2s ease;
+}
+
+.delete-custom-btn:hover {
+  background: #ff4d6d;
+  color: #ffffff;
+  transform: scale(1.1);
+}
+
+.holiday-item.is-past {
+  opacity: 0.65;
+}
+
+.holiday-item.is-past .holiday-item-days {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.strip-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border-radius: 18px;
+  border: 1px dashed var(--glass-border);
+  background: rgba(16, 13, 24, 0.45);
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
 .holiday-item-emoji {
@@ -769,15 +881,282 @@ body {
   }
 }
 
+/* ==================== CUSTOM EVENT MODAL ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(5, 4, 10, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.22s ease;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 490px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: linear-gradient(165deg, rgba(28, 22, 38, 0.96), rgba(14, 11, 22, 0.98));
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 40px -12px var(--glow);
+  padding: 24px;
+  animation: modalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.modal-header h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.modal-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: rotate(90deg);
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(248, 249, 252, 0.88);
+}
+
+.req {
+  color: #ff758f;
+}
+
+.form-group input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  padding: 11px 13px;
+  outline: none;
+  color-scheme: dark;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 12px;
+}
+
+.emoji-picker {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.emoji-opt {
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.emoji-opt:hover {
+  transform: translateY(-2px);
+}
+
+.emoji-opt.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 4px 14px var(--glow);
+}
+
+.theme-picker {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.theme-opt {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: var(--swatch);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-opt.active {
+  transform: scale(1.14);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+
+.form-error {
+  font-size: 0.82rem;
+  color: #ff8fa3;
+  background: rgba(255, 77, 109, 0.14);
+  border: 1px solid rgba(255, 77, 109, 0.35);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+.form-error.hidden {
+  display: none;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.btn-primary,
+.btn-secondary {
+  border-radius: 12px;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 11px 18px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+}
+
+.btn-primary {
+  border: none;
+  background: var(--accent);
+  color: #140f0a;
+  box-shadow: 0 8px 22px var(--glow);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+
+.btn-secondary {
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
 /* ==================== RESPONSIVE BREAKPOINTS ==================== */
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
+  .hide-md {
+    display: none;
+  }
+
   .app-shell {
-    padding: 16px 14px 28px;
+    padding: 18px 18px 28px;
     gap: 18px;
+  }
+
+  .top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .top-actions {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-shell {
+    padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+    gap: 16px;
+  }
+
+  .top-actions {
+    gap: 8px;
+  }
+
+  .filter-pills {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .pill-btn {
+    flex: 1;
+    text-align: center;
+    padding: 7px 10px;
+    font-size: 0.78rem;
   }
 
   .countdown-grid {
     gap: 6px;
+    margin-bottom: 18px;
   }
 
   .time-sep {
@@ -786,11 +1165,11 @@ body {
   }
 
   .digit-value {
-    font-size: clamp(2.4rem, 11.5vw, 4.2rem);
+    font-size: clamp(2.4rem, 11.2vw, 4.4rem);
   }
 
   .digit-window {
-    min-height: clamp(2.8rem, 12vw, 4.5rem);
+    min-height: clamp(2.8rem, 11.5vw, 4.6rem);
   }
 
   .unit-label {
@@ -798,12 +1177,16 @@ body {
     font-size: 0.65rem;
   }
 
-  .hide-sm {
-    display: none;
+  .insight-panel {
+    padding: 14px 16px;
+  }
+
+  .holiday-strip {
+    grid-auto-columns: minmax(175px, 195px);
   }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 520px) {
   .time-sep {
     display: none;
   }
@@ -818,12 +1201,78 @@ body {
     max-width: none;
   }
 
+  .card-inner {
+    padding: 18px 10px 14px;
+  }
+
   .digit-value {
-    font-size: 3.6rem;
+    font-size: clamp(3rem, 15vw, 4.2rem);
   }
 
   .digit-window {
-    min-height: 4.1rem;
+    min-height: clamp(3.3rem, 16vw, 4.6rem);
+  }
+
+  body.focus-mode .hero-title {
+    font-size: clamp(1.9rem, 8.5vw, 2.7rem);
+  }
+
+  body.focus-mode .hero-tagline {
+    margin-bottom: 24px;
+  }
+
+  .icon-pill {
+    padding: 8px 12px;
+    font-size: 0.78rem;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .emoji-picker {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .modal-card {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .digit-value {
+    font-size: 2.75rem;
+  }
+
+  .hero-title {
+    font-size: 1.65rem;
+  }
+
+  .brand-title {
+    font-size: 0.9rem;
+  }
+
+  .holiday-strip {
+    grid-auto-columns: 165px;
+  }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  .hero-tagline {
+    margin-bottom: 14px;
+  }
+
+  .card-inner {
+    padding: 12px 10px 10px;
+  }
+
+  .digit-value {
+    font-size: clamp(2.4rem, 7vw, 4.6rem);
+  }
+
+  .digit-window {
+    min-height: clamp(2.6rem, 7.5vw, 4.8rem);
   }
 }
 

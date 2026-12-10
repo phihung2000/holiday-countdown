@@ -2,7 +2,7 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Đếm Ngược Ngày Lễ Việt Nam</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -49,16 +49,29 @@
         <div class="top-actions">
           <div class="filter-pills" role="tablist" aria-label="Bộ lọc ngày lễ">
             <button class="pill-btn active" data-filter="all" role="tab" aria-selected="true">
-              Tất cả ngày lễ
+              Tất cả
             </button>
             <button class="pill-btn" data-filter="official" role="tab" aria-selected="false">
-              Nghỉ lễ chính thức
+              Nghỉ lễ VN
+            </button>
+            <button class="pill-btn" data-filter="custom" role="tab" aria-selected="false">
+              Của bạn
             </button>
           </div>
 
+          <button id="add-event-btn" class="icon-pill accent-pill" title="Thêm ngày đếm ngược riêng">
+            <span>➕</span>
+            <span>Thêm ngày</span>
+          </button>
+
+          <button id="focus-btn" class="icon-pill focus-toggle-btn" title="Ẩn các mục phụ để chỉ tập trung vào đếm ngược" aria-pressed="false">
+            <span id="focus-icon">🎯</span>
+            <span id="focus-label">Tập trung</span>
+          </button>
+
           <button id="celebrate-btn" class="icon-pill" title="Bắn pháo hoa ăn mừng">
             <span>🎆</span>
-            <span class="hide-sm">Pháo hoa</span>
+            <span class="hide-md">Pháo hoa</span>
           </button>
 
           <button id="sound-btn" class="icon-pill" title="Bật/tắt âm thanh tích tắc nhẹ" aria-pressed="false">
@@ -132,9 +145,9 @@
           </div>
         </section>
 
-        <!-- Today Celebration Banner (shown when countdown hits 0 / isToday) -->
+        <!-- Today Celebration Banner -->
         <div class="celebration-banner hidden" id="celebration-banner">
-          <div class="celebration-badge">🎉 HÔM NAY LÀ NGÀY LỄ!</div>
+          <div class="celebration-badge">🎉 ĐÃ ĐẾN THỜI KHẮC NÀY!</div>
           <p class="celebration-wish" id="celebration-wish"></p>
         </div>
 
@@ -156,14 +169,94 @@
       <!-- Holiday Selector Carousel / Grid -->
       <section class="selector-section" aria-label="Danh sách các ngày lễ Việt Nam">
         <div class="selector-header">
-          <h2>Các ngày lễ sắp tới</h2>
-          <span class="selector-hint">Chọn một ngày lễ để đếm ngược • Click nền trời để bắn pháo hoa ✨</span>
+          <h2>Các ngày lễ &amp; sự kiện sắp tới</h2>
+          <span class="selector-hint">Tự động sắp xếp theo ngày gần nhất • Click nền trời để bắn pháo hoa ✨</span>
         </div>
         <div class="holiday-strip" id="holiday-strip"></div>
       </section>
     </div>
 
+    <!-- Custom Countdown Modal -->
+    <div class="modal-backdrop hidden" id="custom-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 id="modal-title">Thêm ngày đếm ngược riêng</h3>
+            <p class="modal-sub">Lưu trực tiếp vào IndexedDB và tự động sắp xếp cùng các ngày lễ</p>
+          </div>
+          <button class="modal-close" id="modal-close-btn" aria-label="Đóng hộp thoại">✕</button>
+        </div>
+
+        <form id="custom-event-form" class="modal-form">
+          <div class="form-group">
+            <label for="ev-name">Tên sự kiện <span class="req">*</span></label>
+            <input
+              type="text"
+              id="ev-name"
+              maxlength="60"
+              placeholder="Ví dụ: Sinh nhật, Kỷ niệm, Chuyến đi Đà Lạt..."
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="ev-tagline">Mô tả ngắn / Subtitle</label>
+            <input
+              type="text"
+              id="ev-tagline"
+              maxlength="90"
+              placeholder="Ví dụ: Đếm ngược tới ngày đặc biệt nhất năm"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ev-date">Ngày đích <span class="req">*</span></label>
+              <input type="date" id="ev-date" required />
+            </div>
+            <div class="form-group">
+              <label for="ev-time">Giờ đích</label>
+              <input type="time" id="ev-time" value="00:00" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Biểu tượng</label>
+            <div class="emoji-picker" id="emoji-picker">
+              <button type="button" class="emoji-opt active" data-emoji="🎂">🎂</button>
+              <button type="button" class="emoji-opt" data-emoji="✈️">✈️</button>
+              <button type="button" class="emoji-opt" data-emoji="💍">💍</button>
+              <button type="button" class="emoji-opt" data-emoji="🎓">🎓</button>
+              <button type="button" class="emoji-opt" data-emoji="🚀">🚀</button>
+              <button type="button" class="emoji-opt" data-emoji="❤️">❤️</button>
+              <button type="button" class="emoji-opt" data-emoji="🎉">🎉</button>
+              <button type="button" class="emoji-opt" data-emoji="⭐">⭐</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Tông màu giao diện</label>
+            <div class="theme-picker" id="theme-picker">
+              <button type="button" class="theme-opt active" data-theme="gold" style="--swatch:#ffd166" title="Vàng Hoàng Kim"></button>
+              <button type="button" class="theme-opt" data-theme="rose" style="--swatch:#ff758f" title="Hồng Đào"></button>
+              <button type="button" class="theme-opt" data-theme="cyan" style="--swatch:#64dfdf" title="Xanh Ngọc"></button>
+              <button type="button" class="theme-opt" data-theme="violet" style="--swatch:#c77dff" title="Tím Huyền Bí"></button>
+              <button type="button" class="theme-opt" data-theme="crimson" style="--swatch:#ff4d6d" title="Đỏ Lễ Hội"></button>
+            </div>
+          </div>
+
+          <p class="form-error hidden" id="form-error"></p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" id="modal-cancel-btn">Hủy</button>
+            <button type="submit" class="btn-primary">Lưu &amp; Đếm ngược</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script defer src="./src/lunar.js"></script>
+    <script defer src="./src/db.js"></script>
     <script defer src="./src/holidays.js"></script>
     <script defer src="./src/particles.js"></script>
     <script defer src="./src/app.js"></script>

@@ -470,18 +470,170 @@ function resolveHolidayOccurrence(def, now = new Date()) {
   };
 }
 
-function getSortedUpcomingHolidays(now = new Date(), filter = 'all') {
-  const list = HOLIDAY_DEFINITIONS.filter((h) =>
-    filter === 'official' ? h.isOfficial : true
-  ).map((def) => resolveHolidayOccurrence(def, now));
+function getSortedUpcomingHolidays(now = new Date(), filter = 'all', customRecords = []) {
+  const builtin =
+    filter === 'custom'
+      ? []
+      : HOLIDAY_DEFINITIONS.filter((h) => (filter === 'official' ? h.isOfficial : true)).map((def) =>
+          resolveHolidayOccurrence(def, now)
+        );
 
-  list.sort((a, b) => a.targetDate.getTime() - b.targetDate.getTime());
+  const custom =
+    filter === 'official'
+      ? []
+      : (customRecords || []).map((rec) => resolveCustomEvent(rec, now));
+
+  const list = [...builtin, ...custom];
+  const nowMs = now.getTime();
+
+  list.sort((a, b) => {
+    const aPast = a.isPast ? 1 : 0;
+    const bPast = b.isPast ? 1 : 0;
+    if (aPast !== bPast) return aPast - bPast;
+    if (aPast === 1 && bPast === 1) {
+      return b.targetDate.getTime() - a.targetDate.getTime();
+    }
+    return a.targetDate.getTime() - b.targetDate.getTime();
+  });
+
+  // Fallback if empty
+  if (list.length === 0 && filter === 'custom') {
+    return [];
+  }
+  void nowMs;
   return list;
+}
+
+const CUSTOM_THEMES = {
+  gold: {
+    label: 'Vàng Hoàng Kim',
+    particleMode: 'fireworks',
+    theme: {
+      accent: '#ffd166',
+      accent2: '#f77f00',
+      glow: 'rgba(255, 209, 102, 0.36)',
+      bg1: '#120d06',
+      bg2: '#2b1d0b',
+      bg3: '#21130e',
+      digitColor: '#ffe28a',
+      digitGrad: 'linear-gradient(180deg, #fff8dc 0%, #ffd166 55%, #f77f00 100%)',
+    },
+  },
+  rose: {
+    label: 'Hồng Đào Rạng Rỡ',
+    particleMode: 'petals',
+    theme: {
+      accent: '#ff758f',
+      accent2: '#ffb3c1',
+      glow: 'rgba(255, 117, 143, 0.38)',
+      bg1: '#1a0710',
+      bg2: '#330e20',
+      bg3: '#240f26',
+      digitColor: '#ffc2cf',
+      digitGrad: 'linear-gradient(180deg, #ffffff 0%, #ffb3c1 55%, #ff4d6d 100%)',
+    },
+  },
+  cyan: {
+    label: 'Xanh Ngọc Hiện Đại',
+    particleMode: 'stars',
+    theme: {
+      accent: '#64dfdf',
+      accent2: '#4cc9f0',
+      glow: 'rgba(100, 223, 223, 0.34)',
+      bg1: '#07141f',
+      bg2: '#0f273b',
+      bg3: '#142038',
+      digitColor: '#aef4ff',
+      digitGrad: 'linear-gradient(180deg, #ffffff 0%, #9bf6ff 55%, #48bfe3 100%)',
+    },
+  },
+  violet: {
+    label: 'Tím Huyền Bí',
+    particleMode: 'lanterns',
+    theme: {
+      accent: '#c77dff',
+      accent2: '#ffd166',
+      glow: 'rgba(199, 125, 255, 0.36)',
+      bg1: '#0e071c',
+      bg2: '#21103d',
+      bg3: '#2c1238',
+      digitColor: '#ead1ff',
+      digitGrad: 'linear-gradient(180deg, #ffffff 0%, #e0aaff 55%, #9d4edd 100%)',
+    },
+  },
+  crimson: {
+    label: 'Đỏ Lễ Hội',
+    particleMode: 'tet',
+    theme: {
+      accent: '#ffb703',
+      accent2: '#ff4d6d',
+      glow: 'rgba(255, 77, 109, 0.38)',
+      bg1: '#1a0408',
+      bg2: '#350811',
+      bg3: '#260b1b',
+      digitColor: '#ffe082',
+      digitGrad: 'linear-gradient(180deg, #fff8dc 0%, #ffd166 55%, #f77f00 100%)',
+    },
+  },
+};
+
+function resolveCustomEvent(record, now = new Date()) {
+  const targetDate = new Date(record.targetTimestamp);
+  const preset = CUSTOM_THEMES[record.themeKey] || CUSTOM_THEMES.gold;
+  const createdMs = record.createdAt || targetDate.getTime() - 30 * 86400000;
+  const prevDate = new Date(
+    Math.min(createdMs, targetDate.getTime() - 86400000)
+  );
+
+  const [lDay, lMonth, lYear, lLeap] = convertSolar2Lunar(
+    targetDate.getDate(),
+    targetDate.getMonth() + 1,
+    targetDate.getFullYear()
+  );
+  const canChi = getCanChiYear(lYear);
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const targetDayStart = new Date(
+    targetDate.getFullYear(),
+    targetDate.getMonth(),
+    targetDate.getDate()
+  ).getTime();
+
+  const isToday = targetDayStart === todayStart && targetDate.getTime() >= now.getTime() - 86400000;
+  const isPast = targetDate.getTime() < now.getTime() && !isToday;
+
+  const timeStr = `${pad2(targetDate.getHours())}:${pad2(targetDate.getMinutes())}`;
+
+  return {
+    id: record.id,
+    name: record.name,
+    shortName: record.name,
+    type: 'custom',
+    isCustom: true,
+    isOfficial: false,
+    isToday,
+    isPast,
+    category: 'Sự kiện của bạn',
+    emoji: record.emoji || '🎉',
+    tagline: record.tagline || 'Ngày đặc biệt của riêng bạn • Đếm ngược từng giây',
+    description:
+      record.tagline ||
+      'Sự kiện cá nhân được lưu trực tiếp trong trình duyệt (IndexedDB) và tự động sắp xếp theo thời gian.',
+    wish: `Chúc mừng "${record.name}" — Khoảnh khắc tuyệt vời đã đến!`,
+    targetDate,
+    prevDate,
+    solarText: `${pad2(targetDate.getDate())}/${pad2(targetDate.getMonth() + 1)}/${targetDate.getFullYear()} • ${timeStr}`,
+    lunarText: `${pad2(lDay)}/${pad2(lMonth)}${lLeap ? ' (Nhuận)' : ''} ÂL • ${canChi.name}`,
+    particleMode: preset.particleMode,
+    theme: preset.theme,
+  };
 }
 
   VN.holidays = {
     HOLIDAY_DEFINITIONS,
+    CUSTOM_THEMES,
     resolveHolidayOccurrence,
+    resolveCustomEvent,
     getSortedUpcomingHolidays,
   };
 })(window);
