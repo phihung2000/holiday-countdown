@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Đếm Ngược Ngày Lễ Việt Nam</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -264,6 +266,12 @@
     <div class="update-toast hidden" id="update-toast" role="status" aria-live="polite">
       <span>✨</span>
       <span>Phát hiện phiên bản mới, đang tự động tải lại...</span>
+    </div>
+
+    <!-- iOS Fullscreen Hint Toast -->
+    <div class="update-toast ios-toast hidden" id="ios-hint-toast" role="status" aria-live="polite">
+      <span>📱</span>
+      <span>Trên iPhone, bấm <strong>Chia sẻ (⬆️) → Thêm vào MH chính</strong> để mở toàn màn hình không thanh URL!</span>
     </div>
 
     <script defer src="./src/lunar.js"></script>

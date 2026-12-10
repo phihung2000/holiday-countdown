@@ -1158,8 +1158,14 @@ body.focus-mode .countdown-grid {
   font-weight: 600;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 24px -6px var(--glow);
   backdrop-filter: blur(14px);
-  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+  line-height: 1.4;
   animation: toastSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-toast {
+  cursor: pointer;
 }
 
 .update-toast.hidden {

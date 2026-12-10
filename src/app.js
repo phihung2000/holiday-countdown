@@ -63,6 +63,20 @@
     }
   }
 
+  function isIOS() {
+    return (
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    );
+  }
+
+  function isStandaloneMode() {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  }
+
   function hashString(str) {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -209,6 +223,7 @@
       this.activeId = null;
       this.focusMode = false;
       this.enteredNativeFullscreen = false;
+      this.shownIosHint = false;
       this.prevDigits = { days: null, hours: null, minutes: null, seconds: null };
       this.celebratedForId = null;
 
@@ -562,9 +577,20 @@
         // Gently nudge mobile browser address bar to collapse if Fullscreen API is unavailable
         if (!this.enteredNativeFullscreen) {
           window.scrollTo(0, 1);
+          if (isIOS() && !isStandaloneMode() && !this.shownIosHint) {
+            this.shownIosHint = true;
+            const iosToast = document.getElementById('ios-hint-toast');
+            if (iosToast) {
+              iosToast.classList.remove('hidden');
+              clearTimeout(this.iosToastTimer);
+              this.iosToastTimer = setTimeout(() => iosToast.classList.add('hidden'), 6500);
+            }
+          }
         }
       } else {
         this.enteredNativeFullscreen = false;
+        const iosToast = document.getElementById('ios-hint-toast');
+        if (iosToast) iosToast.classList.add('hidden');
         if (getFullscreenElement()) {
           await exitAppFullscreen();
         }
@@ -678,6 +704,11 @@
       this.focusBtn.addEventListener('click', () => {
         this.toggleFocusMode();
       });
+
+      const iosToastEl = document.getElementById('ios-hint-toast');
+      if (iosToastEl) {
+        iosToastEl.addEventListener('click', () => iosToastEl.classList.add('hidden'));
+      }
 
       // Sync Focus Mode if user exits native fullscreen via Esc or OS gesture
       const onFullscreenChange = () => {
