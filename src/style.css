@@ -5,6 +5,7 @@
   --bg1: #1a0408;
   --bg2: #350811;
   --bg3: #260b1b;
+  --digit-color: #ffe082;
   --digit-grad: linear-gradient(180deg, #fff8dc 0%, #ffd166 55%, #f77f00 100%);
   --glass-bg: rgba(255, 255, 255, 0.055);
   --glass-border: rgba(255, 255, 255, 0.14);
@@ -450,12 +451,12 @@ body {
   line-height: 0.95;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  background: var(--digit-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 8px 24px var(--glow));
-  will-change: transform, opacity;
+  color: var(--digit-color);
+  text-shadow:
+    0 2px 12px rgba(255, 255, 255, 0.22),
+    0 0 28px var(--glow),
+    0 12px 30px rgba(0, 0, 0, 0.55);
+  transition: color 0.5s ease;
 }
 
 .digit-value.tick-pop {
@@ -465,17 +466,15 @@ body {
 @keyframes digitFlipIn {
   0% {
     opacity: 0.25;
-    transform: translateY(-28%) scale(0.92) rotateX(35deg);
-    filter: blur(2px) drop-shadow(0 8px 24px var(--glow));
+    transform: translateY(-22%) scale(0.92);
   }
   65% {
     opacity: 1;
-    transform: translateY(4%) scale(1.03) rotateX(0deg);
+    transform: translateY(3%) scale(1.03);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1) rotateX(0deg);
-    filter: blur(0) drop-shadow(0 8px 24px var(--glow));
+    transform: translateY(0) scale(1);
   }
 }
 

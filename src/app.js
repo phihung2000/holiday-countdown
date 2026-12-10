@@ -163,6 +163,7 @@ class CountdownApp {
     root.style.setProperty('--bg1', holiday.theme.bg1);
     root.style.setProperty('--bg2', holiday.theme.bg2);
     root.style.setProperty('--bg3', holiday.theme.bg3);
+    root.style.setProperty('--digit-color', holiday.theme.digitColor || '#ffe082');
     root.style.setProperty('--digit-grad', holiday.theme.digitGrad);
 
     // Update particle engine theme
