@@ -1,0 +1,10 @@
+{
+  "name": "Đếm Ngược Ngày Lễ Việt Nam",
+  "short_name": "Đếm Ngược VN",
+  "description": "Web đếm ngược thời gian tới các ngày lễ Việt Nam và sự kiện cá nhân",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a0408",
+  "theme_color": "#1a0408"
+}

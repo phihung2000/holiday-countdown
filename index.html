@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a0408" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>Đếm Ngược Ngày Lễ Việt Nam</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -253,6 +258,12 @@
           </div>
         </form>
       </div>
+    </div>
+
+    <!-- Auto-update Toast -->
+    <div class="update-toast hidden" id="update-toast" role="status" aria-live="polite">
+      <span>✨</span>
+      <span>Phát hiện phiên bản mới, đang tự động tải lại...</span>
     </div>
 
     <script defer src="./src/lunar.js"></script>

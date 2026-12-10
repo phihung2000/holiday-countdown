@@ -19,6 +19,135 @@
     return String(n).padStart(2, '0');
   }
 
+  function getFullscreenElement() {
+    return (
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.msFullscreenElement ||
+      null
+    );
+  }
+
+  async function requestAppFullscreen() {
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+        return true;
+      }
+      if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+        return true;
+      }
+      if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+        return true;
+      }
+    } catch (_) {
+      // Some mobile browsers (e.g. iOS Safari tabs) restrict Fullscreen API
+    }
+    return false;
+  }
+
+  async function exitAppFullscreen() {
+    try {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+    } catch (_) {
+      // Ignore if already exited
+    }
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  class AutoUpdater {
+    constructor({ isBusyFn, onUpdating }) {
+      this.isBusyFn = isBusyFn;
+      this.onUpdating = onUpdating;
+      this.baselineSig = null;
+      this.lastCheckedAt = 0;
+      this.pendingReload = false;
+      this.files = [
+        './index.html',
+        './src/style.css',
+        './src/app.js',
+        './src/holidays.js',
+        './src/db.js',
+        './src/particles.js',
+      ];
+    }
+
+    async fetchSignature() {
+      const parts = await Promise.all(
+        this.files.map(async (url) => {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          return hashString(text);
+        })
+      );
+      return parts.join('-');
+    }
+
+    async check(force = false) {
+      if (!window.location.protocol.startsWith('http')) return;
+      if (this.pendingReload) return;
+
+      const now = Date.now();
+      if (!force && now - this.lastCheckedAt < 5000) return;
+      this.lastCheckedAt = now;
+
+      try {
+        const sig = await this.fetchSignature();
+        if (!this.baselineSig) {
+          this.baselineSig = sig;
+          return;
+        }
+        if (sig !== this.baselineSig) {
+          this.triggerUpdate();
+        }
+      } catch (_) {
+        // Ignore transient network errors
+      }
+    }
+
+    triggerUpdate() {
+      this.pendingReload = true;
+      if (this.onUpdating) this.onUpdating();
+
+      const tryReload = () => {
+        if (this.isBusyFn && this.isBusyFn()) {
+          setTimeout(tryReload, 1000);
+          return;
+        }
+        window.location.reload();
+      };
+      setTimeout(tryReload, 1100);
+    }
+
+    start() {
+      if (!window.location.protocol.startsWith('http')) return;
+      setTimeout(() => this.check(true), 1500);
+      setInterval(() => this.check(false), 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.check(false);
+      });
+      window.addEventListener('focus', () => this.check(false));
+    }
+  }
+
   class SoundFX {
     constructor() {
       this.enabled = false;
@@ -79,6 +208,7 @@
       this.holidays = [];
       this.activeId = null;
       this.focusMode = false;
+      this.enteredNativeFullscreen = false;
       this.prevDigits = { days: null, hours: null, minutes: null, seconds: null };
       this.celebratedForId = null;
 
@@ -124,6 +254,13 @@
 
       this.particles = new HolidayParticleEngine(document.getElementById('particle-canvas'));
       this.sound = new SoundFX();
+      this.updater = new AutoUpdater({
+        isBusyFn: () => !this.modalEl.classList.contains('hidden'),
+        onUpdating: () => {
+          const toast = document.getElementById('update-toast');
+          if (toast) toast.classList.remove('hidden');
+        },
+      });
 
       this.init();
     }
@@ -139,6 +276,7 @@
 
       this.bindEvents();
       this.particles.start();
+      this.updater.start();
 
       this.tick();
       setInterval(() => this.tick(), 250);
@@ -196,6 +334,9 @@
       root.style.setProperty('--bg3', holiday.theme.bg3);
       root.style.setProperty('--digit-color', holiday.theme.digitColor || '#ffe082');
       root.style.setProperty('--digit-grad', holiday.theme.digitGrad);
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', holiday.theme.bg1);
 
       this.particles.setTheme({
         mode: holiday.particleMode,
@@ -406,12 +547,28 @@
       this.progressFillEl.style.width = `${pct.toFixed(2)}%`;
     }
 
-    toggleFocusMode(forceState) {
+    async toggleFocusMode(forceState) {
       this.focusMode = typeof forceState === 'boolean' ? forceState : !this.focusMode;
       document.body.classList.toggle('focus-mode', this.focusMode);
       this.focusBtn.setAttribute('aria-pressed', String(this.focusMode));
       this.focusIconEl.textContent = this.focusMode ? '👁️' : '🎯';
-      this.focusLabelEl.textContent = this.focusMode ? 'Hiện đầy đủ' : 'Tập trung';
+      this.focusBtn.setAttribute('aria-label', this.focusMode ? 'Hiện đầy đủ' : 'Tập trung toàn màn hình');
+      this.focusBtn.setAttribute('title', this.focusMode ? 'Hiện đầy đủ' : 'Tập trung toàn màn hình');
+
+      if (this.focusMode) {
+        // Attempt true browser fullscreen (hides URL bar & tabs on Desktop/Android)
+        const ok = await requestAppFullscreen();
+        this.enteredNativeFullscreen = ok || Boolean(getFullscreenElement());
+        // Gently nudge mobile browser address bar to collapse if Fullscreen API is unavailable
+        if (!this.enteredNativeFullscreen) {
+          window.scrollTo(0, 1);
+        }
+      } else {
+        this.enteredNativeFullscreen = false;
+        if (getFullscreenElement()) {
+          await exitAppFullscreen();
+        }
+      }
     }
 
     openModal() {
@@ -521,6 +678,16 @@
       this.focusBtn.addEventListener('click', () => {
         this.toggleFocusMode();
       });
+
+      // Sync Focus Mode if user exits native fullscreen via Esc or OS gesture
+      const onFullscreenChange = () => {
+        if (!getFullscreenElement() && this.focusMode && this.enteredNativeFullscreen) {
+          this.enteredNativeFullscreen = false;
+          this.toggleFocusMode(false);
+        }
+      };
+      document.addEventListener('fullscreenchange', onFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
       // Modal controls
       document.getElementById('add-event-btn').addEventListener('click', () => this.openModal());
