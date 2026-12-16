@@ -62,7 +62,10 @@
               Nghỉ lễ VN
             </button>
             <button class="pill-btn" data-filter="custom" role="tab" aria-selected="false">
-              Của bạn
+              Cá nhân
+            </button>
+            <button class="pill-btn" data-filter="group" role="tab" aria-selected="false">
+              Nhóm
             </button>
           </div>
 
@@ -71,7 +74,18 @@
             <span>Thêm ngày</span>
           </button>
 
-          <button id="focus-btn" class="icon-pill focus-toggle-btn" title="Ẩn các mục phụ để chỉ tập trung vào đếm ngược" aria-pressed="false">
+          <button id="group-btn" class="icon-pill" title="Tạo hoặc tham gia nhóm chia sẻ ngày lễ">
+            <span>👥</span>
+            <span>Nhóm</span>
+            <span class="mini-badge hidden" id="group-count-badge">0</span>
+          </button>
+
+          <button id="account-btn" class="icon-pill account-pill" title="Đăng nhập / Đồng bộ đa thiết bị">
+            <span id="account-icon">👤</span>
+            <span id="account-label">Đăng nhập</span>
+          </button>
+
+          <button id="focus-btn" class="icon-pill focus-toggle-btn" title="Tập trung toàn màn hình" aria-pressed="false">
             <span id="focus-icon">🎯</span>
             <span id="focus-label">Tập trung</span>
           </button>
@@ -179,6 +193,7 @@
           <h2>Các ngày lễ &amp; sự kiện sắp tới</h2>
           <span class="selector-hint">Tự động sắp xếp theo ngày gần nhất • Click nền trời để bắn pháo hoa ✨</span>
         </div>
+        <div class="group-filter-bar hidden" id="group-filter-bar"></div>
         <div class="holiday-strip" id="holiday-strip"></div>
       </section>
     </div>
@@ -188,8 +203,10 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h3 id="modal-title">Thêm ngày đếm ngược riêng</h3>
-            <p class="modal-sub">Lưu trực tiếp vào IndexedDB và tự động sắp xếp cùng các ngày lễ</p>
+            <h3 id="modal-title">Thêm ngày đếm ngược</h3>
+            <p class="modal-sub" id="custom-modal-sub">
+              Lưu trực tiếp vào tài khoản Supabase &amp; tự động sắp xếp theo ngày gần nhất
+            </p>
           </div>
           <button class="modal-close" id="modal-close-btn" aria-label="Đóng hộp thoại">✕</button>
         </div>
@@ -200,7 +217,7 @@
             <input
               type="text"
               id="ev-name"
-              maxlength="60"
+              maxlength="80"
               placeholder="Ví dụ: Sinh nhật, Kỷ niệm, Chuyến đi Đà Lạt..."
               required
             />
@@ -211,7 +228,7 @@
             <input
               type="text"
               id="ev-tagline"
-              maxlength="90"
+              maxlength="120"
               placeholder="Ví dụ: Đếm ngược tới ngày đặc biệt nhất năm"
             />
           </div>
@@ -225,6 +242,13 @@
               <label for="ev-time">Giờ đích</label>
               <input type="time" id="ev-time" value="00:00" />
             </div>
+          </div>
+
+          <div class="form-group" id="ev-group-wrap">
+            <label for="ev-group">Phạm vi lưu</label>
+            <select id="ev-group" class="form-select">
+              <option value="">Chỉ mình tôi (Cá nhân)</option>
+            </select>
           </div>
 
           <div class="form-group">
@@ -256,9 +280,150 @@
 
           <div class="modal-actions">
             <button type="button" class="btn-secondary" id="modal-cancel-btn">Hủy</button>
-            <button type="submit" class="btn-primary">Lưu &amp; Đếm ngược</button>
+            <button type="submit" class="btn-primary" id="ev-submit-btn">Lưu &amp; Đếm ngược</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Auth Modal (Login / Register + Account Info) -->
+    <div class="modal-backdrop hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 id="auth-modal-title">Tài khoản đồng bộ</h3>
+            <p class="modal-sub" id="auth-modal-sub">
+              Đăng nhập trên mọi thiết bị để lưu ngày riêng &amp; tham gia nhóm cùng bạn bè
+            </p>
+          </div>
+          <button class="modal-close" id="auth-close-btn" aria-label="Đóng">✕</button>
+        </div>
+
+        <!-- Logged-out View -->
+        <div id="auth-guest-view">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" data-auth-mode="login">Đăng nhập</button>
+            <button type="button" class="auth-tab" data-auth-mode="register">Đăng ký nhanh</button>
+          </div>
+
+          <form id="auth-form" class="modal-form">
+            <div class="form-group">
+              <label for="auth-username">Tên tài khoản <span class="req">*</span></label>
+              <input
+                type="text"
+                id="auth-username"
+                autocomplete="username"
+                placeholder="Nhập tên bất kỳ (vd: hung, gia_dinh, ...)"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="auth-password">Mật khẩu <span class="req">*</span></label>
+              <div class="pw-wrap">
+                <input
+                  type="password"
+                  id="auth-password"
+                  autocomplete="current-password"
+                  placeholder="Nhập mật khẩu bất kỳ (không giới hạn)"
+                  required
+                />
+                <button type="button" class="pw-toggle" id="pw-toggle-btn" aria-label="Hiện/ẩn mật khẩu">👁️</button>
+              </div>
+            </div>
+
+            <p class="form-hint">
+              ✨ Tự do hoàn toàn: tên tài khoản và mật khẩu nhập gì cũng được, không ràng buộc độ dài hay ký tự.
+            </p>
+
+            <p class="form-error hidden" id="auth-error"></p>
+
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" id="auth-cancel-btn">Để sau</button>
+              <button type="submit" class="btn-primary" id="auth-submit-btn">Đăng nhập</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Logged-in Account View -->
+        <div id="auth-user-view" class="hidden">
+          <div class="account-summary-box">
+            <div class="account-avatar">👤</div>
+            <div>
+              <div class="account-name" id="account-summary-name">@user</div>
+              <div class="account-status">Đã kết nối Supabase • Tự động đồng bộ mọi thiết bị</div>
+            </div>
+          </div>
+
+          <div class="account-stats-grid">
+            <div class="stat-pill">
+              <span class="stat-num" id="stat-personal-count">0</span>
+              <span class="stat-lbl">Ngày cá nhân</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-num" id="stat-group-count">0</span>
+              <span class="stat-lbl">Nhóm đang tham gia</span>
+            </div>
+          </div>
+
+          <div class="modal-actions" style="justify-content: space-between;">
+            <button type="button" class="btn-secondary" id="open-groups-from-auth">👥 Quản lý nhóm</button>
+            <button type="button" class="btn-danger" id="logout-btn">Đăng xuất</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Groups Modal -->
+    <div class="modal-backdrop hidden" id="group-modal" role="dialog" aria-modal="true" aria-labelledby="group-modal-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <h3 id="group-modal-title">Nhóm chia sẻ ngày lễ</h3>
+            <p class="modal-sub">
+              Tạo nhóm hoặc nhập mã mời để xem &amp; thêm ngày đếm ngược chung với mọi người
+            </p>
+          </div>
+          <button class="modal-close" id="group-close-btn" aria-label="Đóng">✕</button>
+        </div>
+
+        <div class="group-actions-grid">
+          <form id="join-group-form" class="group-box">
+            <label for="join-code-input">Tham gia bằng mã mời</label>
+            <div class="inline-input-row">
+              <input
+                type="text"
+                id="join-code-input"
+                placeholder="VD: A8K2P9"
+                maxlength="16"
+                required
+              />
+              <button type="submit" class="btn-primary btn-sm">Tham gia</button>
+            </div>
+          </form>
+
+          <form id="create-group-form" class="group-box">
+            <label for="create-group-input">Tạo nhóm mới</label>
+            <div class="inline-input-row">
+              <input
+                type="text"
+                id="create-group-input"
+                placeholder="VD: Gia đình, Team Dev..."
+                maxlength="60"
+                required
+              />
+              <button type="submit" class="btn-primary btn-sm">Tạo nhóm</button>
+            </div>
+          </form>
+        </div>
+
+        <p class="form-error hidden" id="group-error"></p>
+        <p class="form-success hidden" id="group-success"></p>
+
+        <div class="group-list-wrap">
+          <div class="group-list-title">Các nhóm bạn đang tham gia</div>
+          <div id="group-list" class="group-list"></div>
+        </div>
       </div>
     </div>
 
@@ -274,8 +439,12 @@
       <span>Trên iPhone, bấm <strong>Chia sẻ (⬆️) → Thêm vào MH chính</strong> để mở toàn màn hình không thanh URL!</span>
     </div>
 
+    <!-- General Feedback Toast -->
+    <div class="update-toast hidden" id="app-toast" role="status" aria-live="polite"></div>
+
     <script defer src="./src/lunar.js"></script>
     <script defer src="./src/db.js"></script>
+    <script defer src="./src/cloud.js"></script>
     <script defer src="./src/holidays.js"></script>
     <script defer src="./src/particles.js"></script>
     <script defer src="./src/app.js"></script>

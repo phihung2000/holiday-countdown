@@ -470,9 +470,14 @@ function resolveHolidayOccurrence(def, now = new Date()) {
   };
 }
 
-function getSortedUpcomingHolidays(now = new Date(), filter = 'all', customRecords = []) {
+function getSortedUpcomingHolidays(
+  now = new Date(),
+  filter = 'all',
+  customRecords = [],
+  groupFilterId = null
+) {
   const builtin =
-    filter === 'custom'
+    filter === 'custom' || filter === 'group'
       ? []
       : HOLIDAY_DEFINITIONS.filter((h) => (filter === 'official' ? h.isOfficial : true)).map((def) =>
           resolveHolidayOccurrence(def, now)
@@ -481,10 +486,19 @@ function getSortedUpcomingHolidays(now = new Date(), filter = 'all', customRecor
   const custom =
     filter === 'official'
       ? []
-      : (customRecords || []).map((rec) => resolveCustomEvent(rec, now));
+      : (customRecords || [])
+          .filter((rec) => {
+            if (filter === 'custom') return !rec.groupId;
+            if (filter === 'group') {
+              if (!rec.groupId) return false;
+              if (groupFilterId !== null && rec.groupId !== groupFilterId) return false;
+              return true;
+            }
+            return true;
+          })
+          .map((rec) => resolveCustomEvent(rec, now));
 
   const list = [...builtin, ...custom];
-  const nowMs = now.getTime();
 
   list.sort((a, b) => {
     const aPast = a.isPast ? 1 : 0;
@@ -496,11 +510,6 @@ function getSortedUpcomingHolidays(now = new Date(), filter = 'all', customRecor
     return a.targetDate.getTime() - b.targetDate.getTime();
   });
 
-  // Fallback if empty
-  if (list.length === 0 && filter === 'custom') {
-    return [];
-  }
-  void nowMs;
   return list;
 }
 
@@ -604,8 +613,29 @@ function resolveCustomEvent(record, now = new Date()) {
 
   const timeStr = `${pad2(targetDate.getHours())}:${pad2(targetDate.getMinutes())}`;
 
+  const isGroup = Boolean(record.groupId);
+  const category = isGroup
+    ? `Nhóm: ${record.groupName || 'Chung'}`
+    : record.dbId
+    ? 'Cá nhân (Đã đồng bộ)'
+    : 'Sự kiện của bạn';
+
+  const description = record.tagline
+    ? record.tagline
+    : isGroup
+    ? `Sự kiện trong nhóm "${record.groupName}" do @${record.authorName || 'thành viên'} thêm.`
+    : record.dbId
+    ? 'Sự kiện cá nhân được đồng bộ trên Supabase — đăng nhập trên mọi thiết bị đều thấy.'
+    : 'Sự kiện lưu tạm trên thiết bị này (IndexedDB). Đăng nhập để đồng bộ lên mọi thiết bị.';
+
   return {
     id: record.id,
+    dbId: record.dbId || null,
+    isCloud: Boolean(record.dbId),
+    groupId: record.groupId || null,
+    groupName: record.groupName || null,
+    authorName: record.authorName || null,
+    canDelete: record.canDelete !== undefined ? Boolean(record.canDelete) : true,
     name: record.name,
     shortName: record.name,
     type: 'custom',
@@ -613,12 +643,14 @@ function resolveCustomEvent(record, now = new Date()) {
     isOfficial: false,
     isToday,
     isPast,
-    category: 'Sự kiện của bạn',
+    category,
     emoji: record.emoji || '🎉',
-    tagline: record.tagline || 'Ngày đặc biệt của riêng bạn • Đếm ngược từng giây',
-    description:
+    tagline:
       record.tagline ||
-      'Sự kiện cá nhân được lưu trực tiếp trong trình duyệt (IndexedDB) và tự động sắp xếp theo thời gian.',
+      (isGroup
+        ? `Nhóm ${record.groupName} • Thêm bởi @${record.authorName || 'thành viên'}`
+        : 'Ngày đặc biệt của riêng bạn • Đếm ngược từng giây'),
+    description,
     wish: `Chúc mừng "${record.name}" — Khoảnh khắc tuyệt vời đã đến!`,
     targetDate,
     prevDate,

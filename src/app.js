@@ -4,6 +4,7 @@
   const { getSortedUpcomingHolidays } = VN.holidays;
   const HolidayParticleEngine = VN.HolidayParticleEngine;
   const db = VN.db;
+  const cloud = VN.cloud;
 
   const WEEKDAYS_VI = [
     'Chủ Nhật',
@@ -97,6 +98,7 @@
         './index.html',
         './src/style.css',
         './src/app.js',
+        './src/cloud.js',
         './src/holidays.js',
         './src/db.js',
         './src/particles.js',
@@ -218,6 +220,9 @@
   class CountdownApp {
     constructor() {
       this.filter = 'all';
+      this.groupFilterId = null;
+      this.currentUser = null;
+      this.groups = [];
       this.customRecords = [];
       this.holidays = [];
       this.activeId = null;
@@ -226,6 +231,8 @@
       this.shownIosHint = false;
       this.prevDigits = { days: null, hours: null, minutes: null, seconds: null };
       this.celebratedForId = null;
+      this.authMode = 'login';
+      this.pendingJoinCode = this.readJoinCodeFromUrl();
 
       // Selected modal options
       this.selectedEmoji = '🎂';
@@ -245,19 +252,53 @@
       this.celebBannerEl = document.getElementById('celebration-banner');
       this.celebWishEl = document.getElementById('celebration-wish');
       this.stripEl = document.getElementById('holiday-strip');
+      this.groupFilterBarEl = document.getElementById('group-filter-bar');
 
       this.focusBtn = document.getElementById('focus-btn');
       this.focusIconEl = document.getElementById('focus-icon');
       this.focusLabelEl = document.getElementById('focus-label');
 
-      // Modal elements
+      // Account & Group buttons
+      this.accountBtn = document.getElementById('account-btn');
+      this.accountLabelEl = document.getElementById('account-label');
+      this.groupBtn = document.getElementById('group-btn');
+      this.groupCountBadgeEl = document.getElementById('group-count-badge');
+
+      // Custom Event Modal elements
       this.modalEl = document.getElementById('custom-modal');
+      this.customModalSubEl = document.getElementById('custom-modal-sub');
       this.formEl = document.getElementById('custom-event-form');
       this.evNameInput = document.getElementById('ev-name');
       this.evTaglineInput = document.getElementById('ev-tagline');
       this.evDateInput = document.getElementById('ev-date');
       this.evTimeInput = document.getElementById('ev-time');
+      this.evGroupWrapEl = document.getElementById('ev-group-wrap');
+      this.evGroupSelect = document.getElementById('ev-group');
+      this.evSubmitBtn = document.getElementById('ev-submit-btn');
       this.formErrorEl = document.getElementById('form-error');
+
+      // Auth Modal elements
+      this.authModalEl = document.getElementById('auth-modal');
+      this.authGuestViewEl = document.getElementById('auth-guest-view');
+      this.authUserViewEl = document.getElementById('auth-user-view');
+      this.authFormEl = document.getElementById('auth-form');
+      this.authUsernameInput = document.getElementById('auth-username');
+      this.authPasswordInput = document.getElementById('auth-password');
+      this.authSubmitBtn = document.getElementById('auth-submit-btn');
+      this.authErrorEl = document.getElementById('auth-error');
+      this.accountSummaryNameEl = document.getElementById('account-summary-name');
+      this.statPersonalCountEl = document.getElementById('stat-personal-count');
+      this.statGroupCountEl = document.getElementById('stat-group-count');
+
+      // Group Modal elements
+      this.groupModalEl = document.getElementById('group-modal');
+      this.joinGroupForm = document.getElementById('join-group-form');
+      this.joinCodeInput = document.getElementById('join-code-input');
+      this.createGroupForm = document.getElementById('create-group-form');
+      this.createGroupInput = document.getElementById('create-group-input');
+      this.groupErrorEl = document.getElementById('group-error');
+      this.groupSuccessEl = document.getElementById('group-success');
+      this.groupListEl = document.getElementById('group-list');
 
       this.digitEls = {
         days: document.getElementById('val-days'),
@@ -270,7 +311,10 @@
       this.particles = new HolidayParticleEngine(document.getElementById('particle-canvas'));
       this.sound = new SoundFX();
       this.updater = new AutoUpdater({
-        isBusyFn: () => !this.modalEl.classList.contains('hidden'),
+        isBusyFn: () =>
+          !this.modalEl.classList.contains('hidden') ||
+          !this.authModalEl.classList.contains('hidden') ||
+          !this.groupModalEl.classList.contains('hidden'),
         onUpdating: () => {
           const toast = document.getElementById('update-toast');
           if (toast) toast.classList.remove('hidden');
@@ -280,9 +324,40 @@
       this.init();
     }
 
+    readJoinCodeFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const code = (params.get('join') || '').trim().toUpperCase();
+        return code || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    clearJoinCodeFromUrl() {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('join')) {
+          url.searchParams.delete('join');
+          window.history.replaceState({}, '', url.toString());
+        }
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    showToast(message) {
+      const el = document.getElementById('app-toast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(this.appToastTimer);
+      this.appToastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
     async init() {
       this.updateTodayBanner();
-      await this.loadCustomEvents();
+      await this.loadEventsInitial();
       this.refreshHolidayList();
 
       if (this.holidays.length > 0) {
@@ -293,16 +368,125 @@
       this.particles.start();
       this.updater.start();
 
+      // Handle ?join=CODE invite link automatically
+      if (this.pendingJoinCode) {
+        if (this.currentUser) {
+          await this.autoJoinPendingCode();
+        } else {
+          this.openAuthModal('login', 'Đăng nhập hoặc đăng ký nhanh để tham gia nhóm được mời');
+        }
+      }
+
+      // Periodically sync cloud events & groups so group updates appear across devices
+      setInterval(() => this.syncCloudQuietly(), 25000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.syncCloudQuietly();
+      });
+
       this.tick();
       setInterval(() => this.tick(), 250);
     }
 
-    async loadCustomEvents() {
+    async loadEventsInitial() {
+      if (cloud.hasSession()) {
+        try {
+          const syncData = await cloud.sync();
+          if (syncData) {
+            this.applyCloudSync(syncData);
+            return;
+          }
+        } catch (err) {
+          console.warn('Cloud sync failed, falling back to local cache:', err);
+        }
+      }
+
+      this.currentUser = null;
+      this.groups = [];
+      this.updateAccountUI();
       try {
         this.customRecords = await db.getAllCustomEvents();
       } catch (err) {
         console.warn('IndexedDB unavailable:', err);
         this.customRecords = [];
+      }
+    }
+
+    async syncCloudQuietly() {
+      if (!this.currentUser || !cloud.hasSession()) return;
+      try {
+        const syncData = await cloud.sync();
+        if (syncData) {
+          this.applyCloudSync(syncData);
+          this.refreshHolidayList();
+          if (this.activeId && this.holidays.some((h) => h.id === this.activeId)) {
+            this.updateStripActiveState();
+          }
+        } else {
+          // Session expired
+          this.currentUser = null;
+          this.groups = [];
+          this.customRecords = await db.getAllCustomEvents().catch(() => []);
+          this.updateAccountUI();
+          this.refreshHolidayList();
+        }
+      } catch (_) {
+        // Ignore transient offline errors
+      }
+    }
+
+    applyCloudSync(syncData) {
+      this.currentUser = syncData.user || null;
+      this.groups = syncData.groups || [];
+      this.customRecords = syncData.events || [];
+      this.updateAccountUI();
+      this.renderGroupModalList();
+    }
+
+    updateAccountUI() {
+      if (this.currentUser) {
+        this.accountBtn.classList.add('is-logged-in');
+        this.accountLabelEl.textContent = this.currentUser.username;
+        this.accountSummaryNameEl.textContent = `@${this.currentUser.username}`;
+        const personalCount = this.customRecords.filter((e) => !e.groupId).length;
+        this.statPersonalCountEl.textContent = String(personalCount);
+        this.statGroupCountEl.textContent = String(this.groups.length);
+        this.customModalSubEl.textContent =
+          'Lưu lên Supabase — đăng nhập ở mọi thiết bị hoặc chia sẻ vào nhóm đều thấy';
+
+        if (this.groups.length > 0) {
+          this.groupCountBadgeEl.textContent = String(this.groups.length);
+          this.groupCountBadgeEl.classList.remove('hidden');
+        } else {
+          this.groupCountBadgeEl.classList.add('hidden');
+        }
+      } else {
+        this.accountBtn.classList.remove('is-logged-in');
+        this.accountLabelEl.textContent = 'Đăng nhập';
+        this.groupCountBadgeEl.classList.add('hidden');
+        this.customModalSubEl.textContent =
+          'Đang lưu tạm trên thiết bị này. Đăng nhập để đồng bộ mọi thiết bị & chia sẻ nhóm';
+      }
+
+      // Sync scope dropdown inside Add Event modal
+      if (this.evGroupSelect) {
+        const prevVal = this.evGroupSelect.value;
+        this.evGroupSelect.innerHTML = '<option value="">Chỉ mình tôi (Cá nhân)</option>';
+        if (this.currentUser && this.groups.length > 0) {
+          this.groups.forEach((g) => {
+            const opt = document.createElement('option');
+            opt.value = String(g.id);
+            opt.textContent = `👥 Nhóm: ${g.name}`;
+            this.evGroupSelect.appendChild(opt);
+          });
+          this.evGroupWrapEl.classList.remove('hidden');
+          if ([...this.evGroupSelect.options].some((o) => o.value === prevVal)) {
+            this.evGroupSelect.value = prevVal;
+          }
+        } else if (this.currentUser) {
+          this.evGroupWrapEl.classList.remove('hidden');
+        } else {
+          this.evGroupWrapEl.classList.add('hidden');
+        }
       }
     }
 
@@ -322,15 +506,59 @@
 
     refreshHolidayList() {
       const now = new Date();
-      this.holidays = getSortedUpcomingHolidays(now, this.filter, this.customRecords);
+      if (
+        this.groupFilterId !== null &&
+        !this.groups.some((g) => g.id === this.groupFilterId)
+      ) {
+        this.groupFilterId = null;
+      }
+      this.holidays = getSortedUpcomingHolidays(
+        now,
+        this.filter,
+        this.customRecords,
+        this.groupFilterId
+      );
+      this.renderGroupFilterBar();
       this.renderHolidayStrip();
+    }
+
+    renderGroupFilterBar() {
+      if (this.filter !== 'group' || !this.currentUser || this.groups.length === 0) {
+        this.groupFilterBarEl.classList.add('hidden');
+        this.groupFilterBarEl.innerHTML = '';
+        return;
+      }
+
+      this.groupFilterBarEl.classList.remove('hidden');
+      this.groupFilterBarEl.innerHTML = '';
+
+      const allChip = document.createElement('button');
+      allChip.type = 'button';
+      allChip.className = `group-chip${this.groupFilterId === null ? ' active' : ''}`;
+      allChip.textContent = 'Tất cả nhóm';
+      allChip.addEventListener('click', () => {
+        this.groupFilterId = null;
+        this.refreshHolidayList();
+      });
+      this.groupFilterBarEl.appendChild(allChip);
+
+      this.groups.forEach((g) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `group-chip${this.groupFilterId === g.id ? ' active' : ''}`;
+        chip.textContent = `👥 ${g.name}`;
+        chip.addEventListener('click', () => {
+          this.groupFilterId = g.id;
+          this.refreshHolidayList();
+        });
+        this.groupFilterBarEl.appendChild(chip);
+      });
     }
 
     getActiveHoliday() {
       const inCurrent = this.holidays.find((h) => h.id === this.activeId);
       if (inCurrent) return inCurrent;
       if (this.holidays.length > 0) return this.holidays[0];
-      // Fallback if user selected "Của bạn" filter while empty
       const all = getSortedUpcomingHolidays(new Date(), 'all', this.customRecords);
       return all.find((h) => h.id === this.activeId) || all[0];
     }
@@ -381,14 +609,46 @@
 
       this.stripEl.innerHTML = '';
 
-      if (this.holidays.length === 0 && this.filter === 'custom') {
+      if (this.holidays.length === 0 && (this.filter === 'custom' || this.filter === 'group')) {
         const emptyCard = document.createElement('div');
         emptyCard.className = 'strip-empty';
-        emptyCard.innerHTML = `
-          <p>Bạn chưa thêm ngày đếm ngược riêng nào.</p>
-          <button type="button" class="btn-primary empty-add-btn">➕ Thêm ngày đầu tiên</button>
-        `;
-        emptyCard.querySelector('.empty-add-btn').addEventListener('click', () => this.openModal());
+
+        if (this.filter === 'group') {
+          if (!this.currentUser) {
+            emptyCard.innerHTML = `
+              <p>Đăng nhập để tạo nhóm hoặc nhập mã mời xem ngày lễ của nhóm.</p>
+              <button type="button" class="btn-primary empty-login-btn">👤 Đăng nhập ngay</button>
+            `;
+            emptyCard
+              .querySelector('.empty-login-btn')
+              .addEventListener('click', () => this.openAuthModal('login'));
+          } else if (this.groups.length === 0) {
+            emptyCard.innerHTML = `
+              <p>Bạn chưa tham gia nhóm nào. Tạo nhóm mới hoặc nhập mã mời từ bạn bè!</p>
+              <button type="button" class="btn-primary empty-group-btn">👥 Mở quản lý nhóm</button>
+            `;
+            emptyCard
+              .querySelector('.empty-group-btn')
+              .addEventListener('click', () => this.openGroupModal());
+          } else {
+            emptyCard.innerHTML = `
+              <p>Nhóm chưa có ngày đếm ngược nào. Hãy thêm ngày đầu tiên cho nhóm!</p>
+              <button type="button" class="btn-primary empty-add-btn">➕ Thêm ngày cho nhóm</button>
+            `;
+            emptyCard
+              .querySelector('.empty-add-btn')
+              .addEventListener('click', () => this.openModal(this.groupFilterId || this.groups[0]?.id));
+          }
+        } else {
+          emptyCard.innerHTML = `
+            <p>Bạn chưa thêm ngày đếm ngược cá nhân nào.</p>
+            <button type="button" class="btn-primary empty-add-btn">➕ Thêm ngày đầu tiên</button>
+          `;
+          emptyCard
+            .querySelector('.empty-add-btn')
+            .addEventListener('click', () => this.openModal());
+        }
+
         this.stripEl.appendChild(emptyCard);
         return;
       }
@@ -419,9 +679,22 @@
         card.setAttribute('tabindex', '0');
         card.style.animationDelay = `${Math.min(idx * 40, 320)}ms`;
 
-        const subLine = h.isCustom
-          ? `${h.solarText} • Của bạn`
-          : `${h.solarText} • ${h.type === 'lunar' ? `${pad2(h.day)}/${pad2(h.month)} ÂL` : 'Dương lịch'}`;
+        let subLine;
+        if (h.isCustom) {
+          if (h.groupId) {
+            subLine = `${h.solarText} • 👥 ${h.groupName} (@${h.authorName})`;
+          } else if (h.isCloud) {
+            subLine = `${h.solarText} • ☁️ Cá nhân`;
+          } else {
+            subLine = `${h.solarText} • Thiết bị này`;
+          }
+        } else {
+          subLine = `${h.solarText} • ${
+            h.type === 'lunar' ? `${pad2(h.day)}/${pad2(h.month)} ÂL` : 'Dương lịch'
+          }`;
+        }
+
+        const showDelete = h.isCustom && h.canDelete;
 
         card.innerHTML = `
           <div class="holiday-item-top">
@@ -429,16 +702,19 @@
             <div class="holiday-item-badges">
               <span class="holiday-item-days">${badgeText}</span>
               ${
-                h.isCustom
-                  ? `<button type="button" class="delete-custom-btn" title="Xóa sự kiện này" aria-label="Xóa ${h.name}">✕</button>`
+                showDelete
+                  ? `<button type="button" class="delete-custom-btn" title="Xóa sự kiện này">✕</button>`
                   : ''
               }
             </div>
           </div>
           <div class="holiday-item-name"></div>
-          <div class="holiday-item-date">${subLine}</div>
+          <div class="holiday-item-date"></div>
         `;
         card.querySelector('.holiday-item-name').textContent = h.name;
+        card.querySelector('.holiday-item-date').textContent = subLine;
+        const delBtn = card.querySelector('.delete-custom-btn');
+        if (delBtn) delBtn.setAttribute('aria-label', `Xóa ${h.name}`);
 
         const activate = () => {
           this.selectHoliday(h.id);
@@ -458,11 +734,10 @@
           }
         });
 
-        if (h.isCustom) {
-          const delBtn = card.querySelector('.delete-custom-btn');
+        if (delBtn) {
           delBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
-            await this.removeCustomEvent(h.id);
+            await this.removeCustomEvent(h);
           });
         }
 
@@ -470,21 +745,32 @@
       });
     }
 
-    async removeCustomEvent(id) {
-      try {
-        await db.deleteCustomEvent(id);
-      } catch (err) {
-        console.error('Delete failed:', err);
+    async removeCustomEvent(holidayItem) {
+      if (holidayItem.isCloud && holidayItem.dbId && this.currentUser) {
+        try {
+          const syncData = await cloud.deleteEvent(holidayItem.dbId);
+          this.applyCloudSync(syncData);
+          this.showToast('🗑️ Đã xóa sự kiện khỏi đám mây');
+        } catch (err) {
+          this.showToast(`⚠️ ${err.message}`);
+          return;
+        }
+      } else {
+        try {
+          await db.deleteCustomEvent(holidayItem.id);
+        } catch (err) {
+          console.error('Delete failed:', err);
+        }
+        this.customRecords = this.customRecords.filter((r) => r.id !== holidayItem.id);
       }
-      this.customRecords = this.customRecords.filter((r) => r.id !== id);
-      const wasActive = this.activeId === id;
+
+      const wasActive = this.activeId === holidayItem.id;
       this.refreshHolidayList();
 
       if (wasActive) {
         if (this.holidays.length > 0) {
           this.selectHoliday(this.holidays[0].id);
         } else {
-          // Switch back to all if custom filter is now empty
           const fallback = getSortedUpcomingHolidays(new Date(), 'all', this.customRecords);
           if (fallback[0]) this.selectHoliday(fallback[0].id);
         }
@@ -571,10 +857,8 @@
       this.focusBtn.setAttribute('title', this.focusMode ? 'Hiện đầy đủ' : 'Tập trung toàn màn hình');
 
       if (this.focusMode) {
-        // Attempt true browser fullscreen (hides URL bar & tabs on Desktop/Android)
         const ok = await requestAppFullscreen();
         this.enteredNativeFullscreen = ok || Boolean(getFullscreenElement());
-        // Gently nudge mobile browser address bar to collapse if Fullscreen API is unavailable
         if (!this.enteredNativeFullscreen) {
           window.scrollTo(0, 1);
           if (isIOS() && !isStandaloneMode() && !this.shownIosHint) {
@@ -597,8 +881,8 @@
       }
     }
 
-    openModal() {
-      // Default date to tomorrow
+    // ==================== CUSTOM EVENT MODAL ====================
+    openModal(preselectGroupId = null) {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       const defaultDate = `${tomorrow.getFullYear()}-${pad2(tomorrow.getMonth() + 1)}-${pad2(
@@ -609,6 +893,14 @@
       this.evDateInput.value = defaultDate;
       this.evTimeInput.value = '00:00';
       this.formErrorEl.classList.add('hidden');
+      this.updateAccountUI();
+
+      if (preselectGroupId && this.evGroupSelect) {
+        this.evGroupSelect.value = String(preselectGroupId);
+      } else if (this.filter === 'group' && this.groupFilterId && this.evGroupSelect) {
+        this.evGroupSelect.value = String(this.groupFilterId);
+      }
+
       this.modalEl.classList.remove('hidden');
       setTimeout(() => this.evNameInput.focus(), 60);
     }
@@ -623,6 +915,8 @@
       const tagline = this.evTaglineInput.value.trim();
       const dateVal = this.evDateInput.value;
       const timeVal = this.evTimeInput.value || '00:00';
+      const groupIdVal = this.evGroupSelect ? this.evGroupSelect.value : '';
+      const groupId = groupIdVal ? Number(groupIdVal) : null;
 
       if (!name || !dateVal) {
         this.formErrorEl.textContent = 'Vui lòng nhập đầy đủ tên sự kiện và ngày đích.';
@@ -640,45 +934,397 @@
         return;
       }
 
-      const record = {
-        id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        tagline,
-        targetTimestamp: targetDate.getTime(),
-        emoji: this.selectedEmoji,
-        themeKey: this.selectedTheme,
-        createdAt: Date.now(),
-      };
+      let createdId = null;
 
-      try {
-        await db.addCustomEvent(record);
-      } catch (err) {
-        this.formErrorEl.textContent = `Không thể lưu vào IndexedDB: ${err.message}`;
-        this.formErrorEl.classList.remove('hidden');
-        return;
+      if (this.currentUser) {
+        this.evSubmitBtn.disabled = true;
+        this.evSubmitBtn.textContent = 'Đang lưu...';
+        try {
+          const syncData = await cloud.createEvent({
+            name,
+            tagline,
+            targetTimestamp: targetDate.getTime(),
+            emoji: this.selectedEmoji,
+            themeKey: this.selectedTheme,
+            groupId,
+          });
+          this.applyCloudSync(syncData);
+          createdId = syncData.createdId;
+          this.showToast(
+            groupId ? '👥 Đã thêm vào nhóm & đồng bộ!' : '☁️ Đã lưu lên tài khoản!'
+          );
+        } catch (err) {
+          this.formErrorEl.textContent = err.message;
+          this.formErrorEl.classList.remove('hidden');
+          this.evSubmitBtn.disabled = false;
+          this.evSubmitBtn.textContent = 'Lưu & Đếm ngược';
+          return;
+        }
+        this.evSubmitBtn.disabled = false;
+        this.evSubmitBtn.textContent = 'Lưu & Đếm ngược';
+      } else {
+        const record = {
+          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          tagline,
+          targetTimestamp: targetDate.getTime(),
+          emoji: this.selectedEmoji,
+          themeKey: this.selectedTheme,
+          createdAt: Date.now(),
+        };
+        try {
+          await db.addCustomEvent(record);
+        } catch (err) {
+          this.formErrorEl.textContent = `Không thể lưu vào IndexedDB: ${err.message}`;
+          this.formErrorEl.classList.remove('hidden');
+          return;
+        }
+        this.customRecords.push(record);
+        createdId = record.id;
       }
 
-      this.customRecords.push(record);
-      // If user is currently on "official" filter, switch to "all" so their new item appears in chronological order
       if (this.filter === 'official') {
+        this.setFilter('all');
+      } else if (groupId && this.filter === 'custom') {
+        this.setFilter('all');
+      } else if (!groupId && this.filter === 'group') {
         this.setFilter('all');
       } else {
         this.refreshHolidayList();
       }
 
       this.closeModal();
-      this.selectHoliday(record.id);
+      if (createdId) {
+        this.selectHoliday(createdId);
+      }
       this.sound.playChime();
       this.particles.startCelebration(3500);
 
-      const activeCard = this.stripEl.querySelector(`[data-id="${record.id}"]`);
+      const activeCard = this.stripEl.querySelector(`[data-id="${createdId}"]`);
       if (activeCard) {
         activeCard.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       }
     }
 
+    // ==================== AUTH MODAL ====================
+    openAuthModal(mode = 'login', customSub = null) {
+      this.authErrorEl.classList.add('hidden');
+      const subEl = document.getElementById('auth-modal-sub');
+      if (this.currentUser) {
+        this.authGuestViewEl.classList.add('hidden');
+        this.authUserViewEl.classList.remove('hidden');
+        document.getElementById('auth-modal-title').textContent = 'Tài khoản của bạn';
+        subEl.textContent = 'Đang đồng bộ sự kiện & nhóm qua Supabase';
+        this.updateAccountUI();
+      } else {
+        this.authGuestViewEl.classList.remove('hidden');
+        this.authUserViewEl.classList.add('hidden');
+        document.getElementById('auth-modal-title').textContent = 'Tài khoản đồng bộ';
+        subEl.textContent =
+          customSub ||
+          'Đăng nhập trên mọi thiết bị để lưu ngày riêng & tham gia nhóm cùng bạn bè';
+        this.setAuthMode(mode);
+        this.authFormEl.reset();
+        setTimeout(() => this.authUsernameInput.focus(), 60);
+      }
+      this.authModalEl.classList.remove('hidden');
+    }
+
+    closeAuthModal() {
+      this.authModalEl.classList.add('hidden');
+    }
+
+    setAuthMode(mode) {
+      this.authMode = mode;
+      document.querySelectorAll('.auth-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.authMode === mode);
+      });
+      this.authSubmitBtn.textContent = mode === 'register' ? 'Đăng ký & Vào ngay' : 'Đăng nhập';
+      this.authPasswordInput.setAttribute(
+        'autocomplete',
+        mode === 'register' ? 'new-password' : 'current-password'
+      );
+      this.authErrorEl.classList.add('hidden');
+    }
+
+    async handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = this.authUsernameInput.value.trim();
+      const password = this.authPasswordInput.value;
+
+      if (!username || !password) {
+        this.authErrorEl.textContent = 'Vui lòng nhập tên tài khoản và mật khẩu.';
+        this.authErrorEl.classList.remove('hidden');
+        return;
+      }
+
+      this.authSubmitBtn.disabled = true;
+      this.authSubmitBtn.textContent = 'Đang xử lý...';
+      this.authErrorEl.classList.add('hidden');
+
+      try {
+        let syncData =
+          this.authMode === 'register'
+            ? await cloud.register(username, password)
+            : await cloud.login(username, password);
+
+        // Migrate any existing local IndexedDB events onto this cloud account
+        const localEvents = await db.getAllCustomEvents().catch(() => []);
+        if (localEvents.length > 0) {
+          syncData = await cloud.importLocalEvents(localEvents);
+          for (const ev of localEvents) {
+            await db.deleteCustomEvent(ev.id).catch(() => {});
+          }
+        }
+
+        this.applyCloudSync(syncData);
+        this.refreshHolidayList();
+        if (this.holidays.length > 0 && !this.holidays.some((h) => h.id === this.activeId)) {
+          this.selectHoliday(this.holidays[0].id);
+        }
+
+        this.closeAuthModal();
+        this.sound.playChime();
+        this.showToast(`👋 Xin chào @${this.currentUser.username}! Đã đồng bộ dữ liệu.`);
+
+        if (this.pendingJoinCode) {
+          await this.autoJoinPendingCode();
+        }
+      } catch (err) {
+        this.authErrorEl.textContent = err.message;
+        this.authErrorEl.classList.remove('hidden');
+      } finally {
+        this.authSubmitBtn.disabled = false;
+        this.setAuthMode(this.authMode);
+      }
+    }
+
+    async handleLogout() {
+      await cloud.logout();
+      this.currentUser = null;
+      this.groups = [];
+      this.groupFilterId = null;
+      this.customRecords = await db.getAllCustomEvents().catch(() => []);
+      this.updateAccountUI();
+      if (this.filter === 'group') {
+        this.setFilter('all');
+      } else {
+        this.refreshHolidayList();
+      }
+      if (this.holidays.length > 0) {
+        this.selectHoliday(this.holidays[0].id);
+      }
+      this.closeAuthModal();
+      this.showToast('Đã đăng xuất tài khoản.');
+    }
+
+    // ==================== GROUPS MODAL ====================
+    openGroupModal() {
+      if (!this.currentUser) {
+        this.openAuthModal('login', 'Đăng nhập trước để tạo hoặc tham gia nhóm chia sẻ');
+        return;
+      }
+      this.groupErrorEl.classList.add('hidden');
+      this.groupSuccessEl.classList.add('hidden');
+      this.renderGroupModalList();
+      this.groupModalEl.classList.remove('hidden');
+    }
+
+    closeGroupModal() {
+      this.groupModalEl.classList.add('hidden');
+    }
+
+    async autoJoinPendingCode() {
+      const code = this.pendingJoinCode;
+      this.pendingJoinCode = null;
+      this.clearJoinCodeFromUrl();
+      if (!code || !this.currentUser) return;
+
+      try {
+        const syncData = await cloud.joinGroup(code);
+        this.applyCloudSync(syncData);
+        this.setFilter('group');
+        this.groupFilterId = syncData.joinedGroupId || null;
+        this.refreshHolidayList();
+        const joinedGrp = this.groups.find((g) => g.id === syncData.joinedGroupId);
+        this.showToast(
+          joinedGrp
+            ? `🎉 Đã tham gia nhóm "${joinedGrp.name}"!`
+            : `🎉 Đã tham gia nhóm ${code}!`
+        );
+      } catch (err) {
+        this.showToast(`⚠️ Không thể tham gia nhóm ${code}: ${err.message}`);
+      }
+    }
+
+    renderGroupModalList() {
+      if (!this.groupListEl) return;
+      this.groupListEl.innerHTML = '';
+
+      if (!this.groups || this.groups.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'group-empty';
+        empty.textContent =
+          'Bạn chưa có nhóm nào. Hãy tạo nhóm mới hoặc nhập mã mời từ bạn bè ở phía trên!';
+        this.groupListEl.appendChild(empty);
+        return;
+      }
+
+      this.groups.forEach((grp) => {
+        const card = document.createElement('div');
+        card.className = 'group-card';
+
+        const top = document.createElement('div');
+        top.className = 'group-card-top';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'group-card-name';
+        nameEl.textContent = `👥 ${grp.name} (${grp.memberCount} thành viên)`;
+
+        const actions = document.createElement('div');
+        actions.className = 'group-card-actions';
+
+        const codeBtn = document.createElement('button');
+        codeBtn.type = 'button';
+        codeBtn.className = 'invite-pill';
+        codeBtn.title = 'Bấm để copy mã mời';
+        codeBtn.textContent = `Mã: ${grp.inviteCode}`;
+        codeBtn.addEventListener('click', () => this.copyInviteCode(grp));
+
+        const linkBtn = document.createElement('button');
+        linkBtn.type = 'button';
+        linkBtn.className = 'tiny-btn';
+        linkBtn.textContent = '🔗 Copy link';
+        linkBtn.addEventListener('click', () => this.copyInviteLink(grp));
+
+        const viewBtn = document.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.className = 'tiny-btn';
+        viewBtn.textContent = '📅 Xem ngày';
+        viewBtn.addEventListener('click', () => {
+          this.groupFilterId = grp.id;
+          this.setFilter('group');
+          this.closeGroupModal();
+        });
+
+        const leaveBtn = document.createElement('button');
+        leaveBtn.type = 'button';
+        leaveBtn.className = 'tiny-btn danger';
+        leaveBtn.textContent = 'Rời nhóm';
+        leaveBtn.addEventListener('click', () => this.handleLeaveGroup(grp));
+
+        actions.append(codeBtn, linkBtn, viewBtn, leaveBtn);
+        top.append(nameEl, actions);
+
+        const membersRow = document.createElement('div');
+        membersRow.className = 'group-members-row';
+        (grp.members || []).forEach((m) => {
+          const chip = document.createElement('span');
+          chip.className = `member-chip${m.role === 'owner' ? ' is-owner' : ''}`;
+          chip.textContent =
+            m.role === 'owner' ? `👑 @${m.username}` : `@${m.username}`;
+          membersRow.appendChild(chip);
+        });
+
+        card.append(top, membersRow);
+        this.groupListEl.appendChild(card);
+      });
+    }
+
+    async copyInviteCode(grp) {
+      try {
+        await navigator.clipboard.writeText(grp.inviteCode);
+        this.groupSuccessEl.textContent = `Đã copy mã mời "${grp.inviteCode}" của nhóm ${grp.name}!`;
+        this.groupSuccessEl.classList.remove('hidden');
+        this.groupErrorEl.classList.add('hidden');
+      } catch (_) {
+        this.showToast(`Mã mời nhóm ${grp.name}: ${grp.inviteCode}`);
+      }
+    }
+
+    async copyInviteLink(grp) {
+      const link = `${window.location.origin}/?join=${grp.inviteCode}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        this.groupSuccessEl.textContent = `Đã copy link mời: ${link}`;
+        this.groupSuccessEl.classList.remove('hidden');
+        this.groupErrorEl.classList.add('hidden');
+      } catch (_) {
+        this.showToast(link);
+      }
+    }
+
+    async handleCreateGroup(e) {
+      e.preventDefault();
+      const name = this.createGroupInput.value.trim();
+      if (!name) return;
+
+      this.groupErrorEl.classList.add('hidden');
+      this.groupSuccessEl.classList.add('hidden');
+      try {
+        const syncData = await cloud.createGroup(name);
+        this.applyCloudSync(syncData);
+        this.refreshHolidayList();
+        this.createGroupInput.value = '';
+        const created = this.groups.find((g) => g.id === syncData.createdGroupId);
+        this.groupSuccessEl.textContent = created
+          ? `Đã tạo nhóm "${created.name}"! Mã mời: ${created.inviteCode}`
+          : 'Đã tạo nhóm mới!';
+        this.groupSuccessEl.classList.remove('hidden');
+      } catch (err) {
+        this.groupErrorEl.textContent = err.message;
+        this.groupErrorEl.classList.remove('hidden');
+      }
+    }
+
+    async handleJoinGroup(e) {
+      e.preventDefault();
+      const code = this.joinCodeInput.value.trim().toUpperCase();
+      if (!code) return;
+
+      this.groupErrorEl.classList.add('hidden');
+      this.groupSuccessEl.classList.add('hidden');
+      try {
+        const syncData = await cloud.joinGroup(code);
+        this.applyCloudSync(syncData);
+        this.refreshHolidayList();
+        this.joinCodeInput.value = '';
+        const joined = this.groups.find((g) => g.id === syncData.joinedGroupId);
+        this.groupSuccessEl.textContent = joined
+          ? syncData.alreadyMember
+            ? `Bạn đã ở trong nhóm "${joined.name}" rồi.`
+            : `Đã tham gia nhóm "${joined.name}" thành công!`
+          : 'Đã tham gia nhóm!';
+        this.groupSuccessEl.classList.remove('hidden');
+      } catch (err) {
+        this.groupErrorEl.textContent = err.message;
+        this.groupErrorEl.classList.remove('hidden');
+      }
+    }
+
+    async handleLeaveGroup(grp) {
+      this.groupErrorEl.classList.add('hidden');
+      this.groupSuccessEl.classList.add('hidden');
+      try {
+        const syncData = await cloud.leaveGroup(grp.id);
+        this.applyCloudSync(syncData);
+        this.refreshHolidayList();
+        if (this.holidays.length > 0 && !this.holidays.some((h) => h.id === this.activeId)) {
+          this.selectHoliday(this.holidays[0].id);
+        }
+        this.groupSuccessEl.textContent = `Đã rời khỏi nhóm "${grp.name}".`;
+        this.groupSuccessEl.classList.remove('hidden');
+      } catch (err) {
+        this.groupErrorEl.textContent = err.message;
+        this.groupErrorEl.classList.remove('hidden');
+      }
+    }
+
     setFilter(nextFilter) {
       this.filter = nextFilter;
+      if (nextFilter !== 'group') {
+        this.groupFilterId = null;
+      }
       document.querySelectorAll('.pill-btn').forEach((btn) => {
         const isMatch = btn.dataset.filter === nextFilter;
         btn.classList.toggle('active', isMatch);
@@ -710,7 +1356,6 @@
         iosToastEl.addEventListener('click', () => iosToastEl.classList.add('hidden'));
       }
 
-      // Sync Focus Mode if user exits native fullscreen via Esc or OS gesture
       const onFullscreenChange = () => {
         if (!getFullscreenElement() && this.focusMode && this.enteredNativeFullscreen) {
           this.enteredNativeFullscreen = false;
@@ -720,13 +1365,43 @@
       document.addEventListener('fullscreenchange', onFullscreenChange);
       document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
-      // Modal controls
+      // Custom Event Modal controls
       document.getElementById('add-event-btn').addEventListener('click', () => this.openModal());
       document.getElementById('modal-close-btn').addEventListener('click', () => this.closeModal());
       document.getElementById('modal-cancel-btn').addEventListener('click', () => this.closeModal());
       this.modalEl.addEventListener('click', (e) => {
         if (e.target === this.modalEl) this.closeModal();
       });
+
+      // Auth Modal controls
+      this.accountBtn.addEventListener('click', () => this.openAuthModal('login'));
+      document.getElementById('auth-close-btn').addEventListener('click', () => this.closeAuthModal());
+      document.getElementById('auth-cancel-btn').addEventListener('click', () => this.closeAuthModal());
+      this.authModalEl.addEventListener('click', (e) => {
+        if (e.target === this.authModalEl) this.closeAuthModal();
+      });
+      document.querySelectorAll('.auth-tab').forEach((tab) => {
+        tab.addEventListener('click', () => this.setAuthMode(tab.dataset.authMode));
+      });
+      document.getElementById('pw-toggle-btn').addEventListener('click', () => {
+        const isPw = this.authPasswordInput.type === 'password';
+        this.authPasswordInput.type = isPw ? 'text' : 'password';
+      });
+      this.authFormEl.addEventListener('submit', (e) => this.handleAuthSubmit(e));
+      document.getElementById('logout-btn').addEventListener('click', () => this.handleLogout());
+      document.getElementById('open-groups-from-auth').addEventListener('click', () => {
+        this.closeAuthModal();
+        this.openGroupModal();
+      });
+
+      // Group Modal controls
+      this.groupBtn.addEventListener('click', () => this.openGroupModal());
+      document.getElementById('group-close-btn').addEventListener('click', () => this.closeGroupModal());
+      this.groupModalEl.addEventListener('click', (e) => {
+        if (e.target === this.groupModalEl) this.closeGroupModal();
+      });
+      this.createGroupForm.addEventListener('submit', (e) => this.handleCreateGroup(e));
+      this.joinGroupForm.addEventListener('submit', (e) => this.handleJoinGroup(e));
 
       // Emoji & theme pickers
       document.querySelectorAll('.emoji-opt').forEach((btn) => {
@@ -747,10 +1422,14 @@
 
       this.formEl.addEventListener('submit', (e) => this.handleCreateEvent(e));
 
-      // Escape key closes modal or exits focus mode
+      // Escape key closes modals or exits focus mode
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (!this.modalEl.classList.contains('hidden')) {
+          if (!this.authModalEl.classList.contains('hidden')) {
+            this.closeAuthModal();
+          } else if (!this.groupModalEl.classList.contains('hidden')) {
+            this.closeGroupModal();
+          } else if (!this.modalEl.classList.contains('hidden')) {
             this.closeModal();
           } else if (this.focusMode) {
             this.toggleFocusMode(false);
@@ -786,7 +1465,7 @@
       document.addEventListener('click', (e) => {
         if (
           e.target.closest(
-            'button, .insight-panel, .holiday-strip, .time-card, .modal-card'
+            'button, .insight-panel, .holiday-strip, .time-card, .modal-card, .group-filter-bar'
           )
         ) {
           return;
