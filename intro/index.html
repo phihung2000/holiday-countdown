@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a0408" />
+    <title>Intro • Lịch Đếm Ngược Ngày Lễ Việt Nam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Outfit:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --accent: #ffb703;
+        --accent2: #ff4d6d;
+        --glow: rgba(255, 183, 3, 0.45);
+        --bg1: #1a0408;
+        --bg2: #3a0914;
+        --digit-color: #ffe082;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        min-height: 100dvh;
+        overflow: hidden;
+        background: #09060c;
+        color: #f8f9fc;
+        font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .viewport-shell {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+
+      /* Stage container adapts between Full, 9:16 TikTok frame, and 16:9 FB frame */
+      #stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 24%, var(--bg2) 0%, var(--bg1) 74%);
+        transition: background 0.8s ease, width 0.35s ease, height 0.35s ease, border-radius 0.35s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      body.frame-9x16 #stage {
+        width: min(100vw, calc(100dvh * 9 / 16));
+        height: min(100dvh, calc(100vw * 16 / 9));
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+      }
+
+      body.frame-16x9 #stage {
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(100dvh, calc(100vw * 9 / 16));
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+      }
+
+      .aurora {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(110px);
+        opacity: 0.48;
+        pointer-events: none;
+        transition: background 0.8s ease;
+      }
+
+      .a1 {
+        width: 72%;
+        height: 72%;
+        top: -22%;
+        left: -18%;
+        background: radial-gradient(circle, var(--accent), transparent 68%);
+      }
+
+      .a2 {
+        width: 68%;
+        height: 68%;
+        bottom: -24%;
+        right: -18%;
+        background: radial-gradient(circle, var(--accent2), transparent 68%);
+      }
+
+      .bg-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 54px 54px;
+        mask-image: radial-gradient(ellipse 80% 75% at 50% 48%, black 30%, transparent 92%);
+        pointer-events: none;
+      }
+
+      #fx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .brand-pill {
+        position: absolute;
+        top: clamp(16px, 3.2%, 34px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: rgba(18, 14, 26, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(14px);
+        font-weight: 700;
+        font-size: clamp(0.76rem, 1.8vw, 0.96rem);
+        white-space: nowrap;
+        transition: opacity 0.35s ease;
+      }
+
+      .content-layer {
+        position: relative;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        padding: clamp(56px, 8vh, 88px) clamp(16px, 4vw, 48px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .scene-wrap {
+        width: 100%;
+        max-width: 980px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+
+      .scene-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--accent) 18%, rgba(16, 12, 24, 0.75));
+        border: 1.5px solid var(--accent);
+        color: var(--accent);
+        font-size: clamp(0.72rem, 1.8vw, 0.95rem);
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        margin-bottom: clamp(10px, 2vh, 18px);
+        box-shadow: 0 10px 28px -6px var(--glow);
+      }
+
+      .hero-heading {
+        font-size: clamp(1.85rem, 5.2vw, 3.7rem);
+        font-weight: 900;
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        margin-bottom: clamp(6px, 1.2vh, 12px);
+        text-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
+      }
+
+      .hero-sub {
+        font-size: clamp(0.84rem, 2vw, 1.15rem);
+        font-weight: 600;
+        color: rgba(248, 249, 252, 0.8);
+        margin-bottom: clamp(18px, 3.2vh, 30px);
+        max-width: 680px;
+        line-height: 1.45;
+      }
+
+      .cd-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(8px, 1.6vw, 18px);
+        width: 100%;
+        max-width: 820px;
+        margin-bottom: clamp(14px, 2.6vh, 24px);
+      }
+
+      @media (max-width: 560px) {
+        .cd-grid {
+          grid-template-columns: repeat(2, 1fr);
+          max-width: 440px;
+        }
+      }
+
+      body.frame-9x16 .cd-grid {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 420px;
+        gap: 12px;
+      }
+
+      .cd-card {
+        border-radius: clamp(18px, 2.8vw, 28px);
+        padding: 1.5px;
+        background: linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.34),
+          rgba(255, 255, 255, 0.06) 50%,
+          color-mix(in srgb, var(--accent) 55%, transparent)
+        );
+        box-shadow: 0 22px 52px rgba(0, 0, 0, 0.5), 0 0 40px -12px var(--glow);
+      }
+
+      .cd-inner {
+        border-radius: calc(clamp(18px, 2.8vw, 28px) - 1.5px);
+        background: linear-gradient(180deg, rgba(24, 17, 29, 0.78), rgba(10, 8, 16, 0.92));
+        padding: clamp(14px, 2.8vh, 28px) 10px clamp(12px, 2vh, 20px);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .cd-inner::after {
+        content: '';
+        position: absolute;
+        left: 12%;
+        right: 12%;
+        top: 47%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+      }
+
+      .cd-num {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 900;
+        font-size: clamp(2.8rem, 7.6vw, 6.2rem);
+        line-height: 0.95;
+        font-variant-numeric: tabular-nums;
+        color: var(--digit-color);
+        text-shadow:
+          0 2px 14px rgba(255, 255, 255, 0.22),
+          0 0 28px var(--glow),
+          0 10px 24px rgba(0, 0, 0, 0.55);
+      }
+
+      body.frame-9x16 .cd-num {
+        font-size: clamp(2.7rem, 11vw, 4.4rem);
+      }
+
+      .cd-lbl {
+        margin-top: 8px;
+        font-size: clamp(0.62rem, 1.3vw, 0.85rem);
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        color: rgba(248, 249, 252, 0.7);
+      }
+
+      .cd-card.is-sec .cd-lbl {
+        color: var(--accent);
+      }
+
+      .date-badges {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .date-badge {
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: clamp(0.72rem, 1.5vw, 0.9rem);
+        font-weight: 700;
+      }
+
+      /* Feature Cards (Scenes 3 & 4) */
+      .feature-card {
+        width: 100%;
+        max-width: 680px;
+        border-radius: 26px;
+        padding: clamp(18px, 3vw, 30px);
+        background: rgba(18, 14, 28, 0.84);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.6), 0 0 44px -14px var(--glow);
+        text-align: left;
+      }
+
+      body.frame-9x16 .feature-card {
+        max-width: 460px;
+      }
+
+      .fc-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      .fc-title {
+        font-size: clamp(1rem, 2.3vw, 1.35rem);
+        font-weight: 800;
+      }
+
+      .fc-pill {
+        padding: 6px 13px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #140f0a;
+        font-weight: 800;
+        font-size: clamp(0.7rem, 1.4vw, 0.84rem);
+      }
+
+      .mock-input {
+        padding: 13px 16px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: clamp(0.86rem, 1.8vw, 1.06rem);
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 12px;
+      }
+
+      .mock-subgrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .sync-strip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        border-radius: 16px;
+        background: linear-gradient(90deg, rgba(100, 223, 223, 0.14), rgba(255, 209, 102, 0.14));
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: clamp(0.8rem, 1.6vw, 0.96rem);
+        font-weight: 700;
+      }
+
+      .group-members {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      .member-tag {
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+        font-weight: 700;
+        transition: opacity 0.3s ease;
+      }
+
+      .member-tag.owner {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 16%, transparent);
+      }
+
+      .shared-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .shared-item {
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+
+      .shared-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 1.05rem;
+        margin-bottom: 6px;
+      }
+
+      .shared-days {
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #140f0a;
+      }
+
+      .shared-name {
+        font-size: clamp(0.82rem, 1.7vw, 1rem);
+        font-weight: 800;
+        margin-bottom: 3px;
+      }
+
+      .shared-meta {
+        font-size: 0.72rem;
+        color: rgba(248, 249, 252, 0.7);
+      }
+
+      /* Final CTA */
+      .cta-box {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .url-pill {
+        display: inline-block;
+        text-decoration: none;
+        padding: 13px 28px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #140f0a;
+        font-family: 'Outfit', sans-serif;
+        font-size: clamp(1.2rem, 3vw, 1.85rem);
+        font-weight: 900;
+        box-shadow: 0 14px 40px var(--glow);
+        transition: transform 0.2s ease;
+      }
+
+      .url-pill:hover {
+        transform: scale(1.04);
+      }
+
+      .cta-sub {
+        font-size: clamp(0.78rem, 1.6vw, 0.96rem);
+        font-weight: 600;
+        color: rgba(248, 249, 252, 0.85);
+      }
+
+      .bottom-url-bar {
+        position: absolute;
+        bottom: clamp(14px, 3%, 28px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        font-size: clamp(0.76rem, 1.6vw, 0.92rem);
+        font-weight: 700;
+        color: rgba(248, 249, 252, 0.72);
+        transition: opacity 0.35s ease;
+      }
+
+      /* Floating Control Deck */
+      .control-dock {
+        position: fixed;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        width: min(94vw, 760px);
+        padding: 10px 14px;
+        border-radius: 20px;
+        background: rgba(14, 11, 22, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+
+      body.clean-record .control-dock {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 24px);
+      }
+
+      .progress-line {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .progress-line-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent2), var(--accent));
+      }
+
+      .dock-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .dock-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .ctrl-btn {
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8f9fc;
+        font-family: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 6px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.2s ease;
+      }
+
+      .ctrl-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .ctrl-btn.active {
+        background: var(--accent);
+        color: #140f0a;
+        border-color: var(--accent);
+      }
+
+      .time-readout {
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.78rem;
+        color: rgba(248, 249, 252, 0.7);
+        min-width: 58px;
+      }
+
+      .record-hint {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 40;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(14, 11, 22, 0.9);
+        border: 1px solid var(--accent);
+        font-size: 0.8rem;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+
+      .record-hint.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewport-shell">
+      <div id="stage">
+        <div class="aurora a1"></div>
+        <div class="aurora a2"></div>
+        <div class="bg-grid"></div>
+        <canvas id="fx-canvas"></canvas>
+
+        <div class="brand-pill" id="brand-pill">
+          <span>🇻🇳</span>
+          <span>Lịch Đếm Ngược Việt Nam</span>
+        </div>
+
+        <div class="content-layer" id="content-layer"></div>
+
+        <div class="bottom-url-bar" id="bottom-url-bar">holiday.nphtech.io.vn</div>
+      </div>
+    </div>
+
+    <div class="record-hint" id="record-hint">
+      🎬 Đã ẩn thanh điều khiển — Chạm màn hình hoặc bấm Esc để hiện lại
+    </div>
+
+    <div class="control-dock" id="control-dock">
+      <div class="progress-line" id="progress-line" title="Bấm để tua video">
+        <div class="progress-line-fill" id="progress-fill"></div>
+      </div>
+      <div class="dock-row">
+        <div class="dock-group">
+          <a href="/" class="ctrl-btn">⬅️ Trang chính</a>
+          <button type="button" class="ctrl-btn" id="play-btn">⏸️ Tạm dừng</button>
+          <button type="button" class="ctrl-btn" id="restart-btn">↺ Từ đầu</button>
+          <span class="time-readout" id="time-readout">0.0s / 24s</span>
+        </div>
+
+        <div class="dock-group">
+          <button type="button" class="ctrl-btn active" data-aspect="full">🖥️ Full</button>
+          <button type="button" class="ctrl-btn" data-aspect="9x16">📱 9:16</button>
+          <button type="button" class="ctrl-btn" data-aspect="16x9">📺 16:9</button>
+          <button type="button" class="ctrl-btn" id="music-btn">🔇 Nhạc</button>
+          <button type="button" class="ctrl-btn" id="clean-btn" title="Ẩn thanh điều khiển để quay màn hình">🎬 Quay sạch</button>
+        </div>
+      </div>
+    </div>
+
+    <script defer src="../src/lunar.js"></script>
+    <script defer src="../src/holidays.js"></script>
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        const VN = window.VNCountdown;
+        const { resolveHolidayOccurrence, HOLIDAY_DEFINITIONS } = VN.holidays;
+
+        const stage = document.getElementById('stage');
+        const canvas = document.getElementById('fx-canvas');
+        const ctx = canvas.getContext('2d');
+        const layer = document.getElementById('content-layer');
+        const brandPill = document.getElementById('brand-pill');
+        const bottomBar = document.getElementById('bottom-url-bar');
+        const progressFill = document.getElementById('progress-fill');
+        const progressLine = document.getElementById('progress-line');
+        const timeReadout = document.getElementById('time-readout');
+        const playBtn = document.getElementById('play-btn');
+        const musicBtn = document.getElementById('music-btn');
+        const cleanBtn = document.getElementById('clean-btn');
+        const recordHint = document.getElementById('record-hint');
+
+        const DURATION = 24.0;
+        let t = 0;
+        let playing = true;
+        let lastTs = performance.now();
+        let lastSceneKey = '';
+        let W = 0;
+        let H = 0;
+
+        // Resolve live Vietnamese holiday dates relative to right now!
+        function getHolidayById(id) {
+          const def = HOLIDAY_DEFINITIONS.find((h) => h.id === id) || HOLIDAY_DEFINITIONS[0];
+          return resolveHolidayOccurrence(def, new Date());
+        }
+
+        function splitCountdown(targetDate) {
+          const diffMs = Math.max(0, targetDate.getTime() - Date.now());
+          const totalSec = Math.floor(diffMs / 1000);
+          const d = Math.floor(totalSec / 86400);
+          const h = Math.floor((totalSec % 86400) / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+          return {
+            d: d >= 100 ? String(d) : String(d).padStart(2, '0'),
+            h: String(h).padStart(2, '0'),
+            m: String(m).padStart(2, '0'),
+            s: String(s).padStart(2, '0'),
+          };
+        }
+
+        const tetHoliday = getHolidayById('tet-nguyen-dan');
+        const noelHoliday = getHolidayById('giang-sinh');
+        const vn304Holiday = getHolidayById('giai-phong-mien-nam');
+        const trungThuHoliday = getHolidayById('tet-trung-thu');
+
+        function resizeCanvas() {
+          const rect = stage.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = Math.max(320, rect.width);
+          H = Math.max(320, rect.height);
+          canvas.width = Math.floor(W * dpr);
+          canvas.height = Math.floor(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const PALETTES = {
+          tet: {
+            accent: '#ffb703',
+            accent2: '#ff4d6d',
+            glow: 'rgba(255, 183, 3, 0.48)',
+            bg1: '#1a0408',
+            bg2: '#3f0915',
+            digit: '#ffe082',
+            mode: 'tet',
+          },
+          noel: {
+            accent: '#7bf1a8',
+            accent2: '#ff5c8a',
+            glow: 'rgba(123, 241, 168, 0.4)',
+            bg1: '#071512',
+            bg2: '#113028',
+            digit: '#b7f7d0',
+            mode: 'snow',
+          },
+          vn304: {
+            accent: '#ffd60a',
+            accent2: '#ef233c',
+            glow: 'rgba(239, 35, 60, 0.45)',
+            bg1: '#190507',
+            bg2: '#3d0b12',
+            digit: '#ffe36e',
+            mode: 'stars',
+          },
+          trungthu: {
+            accent: '#ffd166',
+            accent2: '#7209b7',
+            glow: 'rgba(255, 209, 102, 0.44)',
+            bg1: '#070a1f',
+            bg2: '#1a1b4b',
+            digit: '#ffe184',
+            mode: 'lanterns',
+          },
+          sync: {
+            accent: '#64dfdf',
+            accent2: '#ffd166',
+            glow: 'rgba(100, 223, 223, 0.4)',
+            bg1: '#07141f',
+            bg2: '#112c42',
+            digit: '#aef4ff',
+            mode: 'stars',
+          },
+          group: {
+            accent: '#ff758f',
+            accent2: '#ffb3c1',
+            glow: 'rgba(255, 117, 143, 0.42)',
+            bg1: '#1a0710',
+            bg2: '#381023',
+            digit: '#ffc2cf',
+            mode: 'petals',
+          },
+        };
+
+        function setPalette(pal) {
+          const r = document.documentElement.style;
+          r.setProperty('--accent', pal.accent);
+          r.setProperty('--accent2', pal.accent2);
+          r.setProperty('--glow', pal.glow);
+          r.setProperty('--bg1', pal.bg1);
+          r.setProperty('--bg2', pal.bg2);
+          r.setProperty('--digit-color', pal.digit);
+        }
+
+        const ambient = Array.from({ length: 65 }, (_, i) => ({
+          x: ((i * 73) % 100) / 100,
+          y: ((i * 41) % 100) / 100,
+          vx: (((i % 9) - 4) * 0.008),
+          vy: 0.05 + (i % 7) * 0.015,
+          size: 5 + (i % 6) * 1.4,
+          phase: i * 0.7,
+          rot: i * 0.9,
+          vRot: ((i % 5) - 2) * 0.9,
+          alt: i % 2 === 0,
+        }));
+
+        const bursts = [
+          { t0: 0.45, x: 0.22, y: 0.22, color: '#ffd166' },
+          { t0: 1.5, x: 0.78, y: 0.2, color: '#ff4d6d' },
+          { t0: 4.5, x: 0.24, y: 0.25, color: '#7bf1a8' },
+          { t0: 7.9, x: 0.76, y: 0.22, color: '#ffd166' },
+          { t0: 20.1, x: 0.2, y: 0.22, color: '#ffb703' },
+          { t0: 20.6, x: 0.8, y: 0.2, color: '#ff4d6d' },
+          { t0: 21.5, x: 0.5, y: 0.16, color: '#64dfdf' },
+          { t0: 22.4, x: 0.28, y: 0.26, color: '#ffd166' },
+          { t0: 22.9, x: 0.74, y: 0.25, color: '#ff758f' },
+        ];
+
+        function drawParticles(sec, mode, pal) {
+          ctx.clearRect(0, 0, W, H);
+          for (const p of ambient) {
+            const px = ((p.x + p.vx * sec + Math.sin(sec * 1.3 + p.phase) * 0.02) % 1 + 1) % 1;
+            const py =
+              mode === 'lanterns' || mode === 'stars'
+                ? ((p.y - p.vy * sec * 0.7) % 1 + 1) % 1
+                : (p.y + p.vy * sec) % 1;
+            const x = px * W;
+            const y = py * H;
+
+            ctx.save();
+            if (mode === 'tet' || mode === 'petals') {
+              ctx.translate(x, y);
+              ctx.rotate(p.rot + p.vRot * sec);
+              ctx.globalAlpha = 0.65;
+              ctx.fillStyle =
+                mode === 'tet'
+                  ? p.alt
+                    ? '#ffd166'
+                    : '#ff758f'
+                  : p.alt
+                  ? '#ff758f'
+                  : '#ffc2d1';
+              const s = p.size;
+              ctx.beginPath();
+              ctx.moveTo(0, -s);
+              ctx.bezierCurveTo(s * 0.9, -s * 0.4, s * 0.8, s * 0.7, 0, s);
+              ctx.bezierCurveTo(-s * 0.8, s * 0.7, -s * 0.9, -s * 0.4, 0, -s);
+              ctx.fill();
+            } else if (mode === 'snow') {
+              ctx.globalAlpha = 0.65;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(x, y, p.size * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (mode === 'lanterns') {
+              const s = p.size * 1.4;
+              const g = ctx.createRadialGradient(x, y, 2, x, y, s * 2.1);
+              g.addColorStop(0, 'rgba(255, 209, 102, 0.7)');
+              g.addColorStop(1, 'transparent');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(x, y, s * 2.1, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(255, 165, 45, 0.88)';
+              ctx.beginPath();
+              ctx.roundRect(x - s * 0.45, y - s * 0.55, s * 0.9, s * 1.1, s * 0.28);
+              ctx.fill();
+            } else {
+              const tw = 0.45 + 0.55 * Math.sin(sec * 3 + p.phase);
+              ctx.globalAlpha = 0.65 * tw;
+              ctx.fillStyle = p.alt ? pal.accent : pal.accent2;
+              ctx.beginPath();
+              ctx.arc(x, y, p.size * 0.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          for (const b of bursts) {
+            const dt = sec - b.t0;
+            if (dt < 0 || dt > 1.7) continue;
+            const prog = dt / 1.7;
+            const cx = b.x * W;
+            const cy = b.y * H;
+            const radius = Math.min(W, H) * 0.22;
+            const count = 30;
+            for (let i = 0; i < count; i++) {
+              const ang = (Math.PI * 2 * i) / count + (i % 2) * 0.1;
+              const dist = (1 - Math.pow(1 - prog, 2.5)) * (radius + (i % 3) * 26);
+              const sx = cx + Math.cos(ang) * dist;
+              const sy = cy + Math.sin(ang) * dist + prog * prog * 65;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, 1 - prog * 1.05);
+              ctx.fillStyle = i % 3 === 0 ? '#ffffff' : b.color;
+              ctx.shadowColor = b.color;
+              ctx.shadowBlur = 12;
+              ctx.beginPath();
+              ctx.arc(sx, sy, 3.2 * (1 - prog * 0.5), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        function getSceneSpec(sec) {
+          if (sec < 4.2) {
+            const cd = splitCountdown(tetHoliday.targetDate);
+            return {
+              key: 's1',
+              pal: PALETTES.tet,
+              hideBars: false,
+              cd,
+              html: `
+                <div class="scene-wrap">
+                  <div class="scene-kicker">⏳ SẮP TẾT NGUYÊN ĐÁN RỒI!</div>
+                  <h1 class="hero-heading">🧧 ${tetHoliday.name}</h1>
+                  <p class="hero-sub">${tetHoliday.tagline}</p>
+                  <div class="cd-grid">
+                    <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
+                    <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
+                    <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
+                    <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
+                  </div>
+                  <div class="date-badges">
+                    <span class="date-badge">Dương lịch: ${tetHoliday.solarText}</span>
+                    <span class="date-badge">${tetHoliday.lunarText}</span>
+                  </div>
+                </div>
+              `,
+            };
+          }
+
+          if (sec < 9.6) {
+            const st = sec - 4.2;
+            if (st < 1.8) {
+              const cd = splitCountdown(noelHoliday.targetDate);
+              return {
+                key: 's2a',
+                pal: PALETTES.noel,
+                hideBars: false,
+                cd,
+                html: `
+                  <div class="scene-wrap">
+                    <div class="scene-kicker">✨ 15 NGÀY LỄ VIỆT NAM TỰ ĐỘNG</div>
+                    <h1 class="hero-heading">🎄 ${noelHoliday.name}</h1>
+                    <p class="hero-sub">Tuyết rơi mùa đông • Đổi màu giao diện theo từng dịp lễ</p>
+                    <div class="cd-grid">
+                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
+                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
+                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
+                      <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
+                    </div>
+                    <div class="date-badges">
+                      <span class="date-badge">${noelHoliday.solarText} • Dương lịch</span>
+                      <span class="date-badge">Tuyết rơi + Pháo hoa</span>
+                    </div>
+                  </div>
+                `,
+              };
+            }
+            if (st < 3.6) {
+              const cd = splitCountdown(vn304Holiday.targetDate);
+              return {
+                key: 's2b',
+                pal: PALETTES.vn304,
+                hideBars: false,
+                cd,
+                html: `
+                  <div class="scene-wrap">
+                    <div class="scene-kicker">🇻🇳 TỰ TÍNH ÂM LỊCH &amp; DƯƠNG LỊCH</div>
+                    <h1 class="hero-heading">⭐ ${vn304Holiday.name}</h1>
+                    <p class="hero-sub">Không bỏ lỡ 30/4 • 1/5 • Giỗ Tổ 10/3 • Quốc khánh 2/9</p>
+                    <div class="cd-grid">
+                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
+                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
+                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
+                      <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
+                    </div>
+                    <div class="date-badges">
+                      <span class="date-badge">${vn304Holiday.solarText} • Nghỉ lễ chính thức</span>
+                      <span class="date-badge">${vn304Holiday.lunarText}</span>
+                    </div>
+                  </div>
+                `,
+              };
+            }
+            const cd = splitCountdown(trungThuHoliday.targetDate);
+            return {
+              key: 's2c',
+              pal: PALETTES.trungthu,
+              hideBars: false,
+              cd,
+              html: `
+                <div class="scene-wrap">
+                  <div class="scene-kicker">🏮 ĐÈN LỒNG BAY &amp; HOA MAI RƠI</div>
+                  <h1 class="hero-heading">🌕 ${trungThuHoliday.name}</h1>
+                  <p class="hero-sub">Chạm nền trời là bắn pháo hoa ngay lập tức!</p>
+                  <div class="cd-grid">
+                    <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
+                    <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
+                    <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
+                    <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
+                  </div>
+                  <div class="date-badges">
+                    <span class="date-badge">${trungThuHoliday.solarText}</span>
+                    <span class="date-badge">${trungThuHoliday.lunarText}</span>
+                  </div>
+                </div>
+              `,
+            };
+          }
+
+          if (sec < 14.8) {
+            return {
+              key: 's3',
+              pal: PALETTES.sync,
+              hideBars: false,
+              cd: null,
+              html: `
+                <div class="scene-wrap">
+                  <div class="scene-kicker">➕ TỰ THÊM NGÀY &amp; ĐỒNG BỘ MỌI MÁY</div>
+                  <h1 class="hero-heading">Thêm ngày riêng cực nhanh</h1>
+                  <p class="hero-sub">Đăng nhập tài khoản bất kỳ — Lưu lên Cloud, mở máy nào cũng thấy!</p>
+                  <div class="feature-card">
+                    <div class="fc-row">
+                      <div class="fc-title">✨ Sự kiện của bạn</div>
+                      <div class="fc-pill">☁️ Đã đồng bộ</div>
+                    </div>
+                    <div class="mock-input" id="typed-mock">🎂 Sinh nhật &amp; Chuyến đi Đà Lạt</div>
+                    <div class="mock-subgrid">
+                      <div class="mock-input" style="margin:0;">📅 28/12/2026</div>
+                      <div class="mock-input" style="margin:0;">⏰ 20:00</div>
+                    </div>
+                    <div class="sync-strip">
+                      <span>📱 iPhone</span><span>⇄</span><span>💻 Laptop</span><span>⇄</span><span>🤖 Android</span>
+                    </div>
+                  </div>
+                </div>
+              `,
+            };
+          }
+
+          if (sec < 19.8) {
+            return {
+              key: 's4',
+              pal: PALETTES.group,
+              hideBars: false,
+              cd: null,
+              html: `
+                <div class="scene-wrap">
+                  <div class="scene-kicker">👥 TẠO NHÓM • NHẬP MÃ MỜI</div>
+                  <h1 class="hero-heading">Đếm ngược chung cả hội</h1>
+                  <p class="hero-sub">Gửi mã mời cho người yêu, gia đình hoặc team — Ai thêm ngày cả nhóm cùng thấy!</p>
+                  <div class="feature-card">
+                    <div class="fc-row">
+                      <div class="fc-title">👥 Nhóm: Gia Đình &amp; Team</div>
+                      <div class="fc-pill">Mã: NPH829</div>
+                    </div>
+                    <div class="group-members">
+                      <span class="member-tag owner">👑 @hung</span>
+                      <span class="member-tag" id="m-2">❤️ @linh</span>
+                      <span class="member-tag" id="m-3">🚀 @minh</span>
+                    </div>
+                    <div class="shared-list">
+                      <div class="shared-item">
+                        <div class="shared-item-top"><span>✈️</span><span class="shared-days">Còn 12 ngày</span></div>
+                        <div class="shared-name">Du lịch Đà Lạt</div>
+                        <div class="shared-meta">Thêm bởi @linh</div>
+                      </div>
+                      <div class="shared-item">
+                        <div class="shared-item-top"><span>🎉</span><span class="shared-days">Còn 20 ngày</span></div>
+                        <div class="shared-name">Year End Party</div>
+                        <div class="shared-meta">Thêm bởi @minh</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `,
+            };
+          }
+
+          const cd = splitCountdown(tetHoliday.targetDate);
+          return {
+            key: 's5',
+            pal: PALETTES.tet,
+            hideBars: true,
+            cd,
+            html: `
+              <div class="scene-wrap">
+                <div class="scene-kicker">🎯 CHẾ ĐỘ TẬP TRUNG FULL MÀN HÌNH</div>
+                <h1 class="hero-heading">🧧 ${tetHoliday.name}</h1>
+                <div class="cd-grid">
+                  <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
+                  <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
+                  <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
+                  <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
+                </div>
+                <div class="cta-box">
+                  <a href="/" class="url-pill">holiday.nphtech.io.vn</a>
+                  <div class="cta-sub">Miễn phí 100% • Dùng ngay trên iPhone, Android &amp; PC</div>
+                </div>
+              </div>
+            `,
+          };
+        }
+
+        function updateScene(sec) {
+          const spec = getSceneSpec(sec);
+          if (spec.key !== lastSceneKey) {
+            lastSceneKey = spec.key;
+            setPalette(spec.pal);
+            brandPill.style.opacity = spec.hideBars ? '0' : '1';
+            bottomBar.style.opacity = spec.hideBars ? '0' : '1';
+            layer.innerHTML = spec.html;
+          } else if (spec.cd) {
+            const dEl = document.getElementById('i-d');
+            const hEl = document.getElementById('i-h');
+            const mEl = document.getElementById('i-m');
+            const sEl = document.getElementById('i-s');
+            if (dEl) dEl.textContent = spec.cd.d;
+            if (hEl) hEl.textContent = spec.cd.h;
+            if (mEl) mEl.textContent = spec.cd.m;
+            if (sEl) sEl.textContent = spec.cd.s;
+          }
+
+          if (spec.key === 's3') {
+            const st = sec - 9.6;
+            const full = '🎂 Sinh nhật & Chuyến đi Đà Lạt';
+            const n = Math.min(full.length, Math.floor((st / 1.8) * full.length));
+            const el = document.getElementById('typed-mock');
+            if (el) el.textContent = full.slice(0, n) + (st < 2.2 ? '|' : '');
+          } else if (spec.key === 's4') {
+            const st = sec - 14.8;
+            const m2 = document.getElementById('m-2');
+            const m3 = document.getElementById('m-3');
+            if (m2) m2.style.opacity = st > 0.7 ? '1' : '0.25';
+            if (m3) m3.style.opacity = st > 1.3 ? '1' : '0.25';
+          }
+
+          drawParticles(sec, spec.pal.mode, spec.pal);
+          progressFill.style.width = `${((sec / DURATION) * 100).toFixed(2)}%`;
+          timeReadout.textContent = `${sec.toFixed(1)}s / 24s`;
+        }
+
+        // Optional Web Audio festive music loop synced to playback
+        let audioCtx = null;
+        let musicOn = false;
+        let musicStepTimer = null;
+        let stepCount = 0;
+
+        function playSynthNote(freq, dur = 0.35, gainVal = 0.045) {
+          if (!audioCtx || !musicOn) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(gainVal, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        }
+
+        function startMusicLoop() {
+          const chords = [
+            [523.25, 659.25, 783.99, 1174.66],
+            [493.88, 587.33, 783.99, 987.77],
+            [440.0, 523.25, 659.25, 987.77],
+            [349.23, 440.0, 523.25, 783.99],
+          ];
+          const pattern = [0, 1, 2, 3, 2, 1, 3, 2];
+          clearInterval(musicStepTimer);
+          musicStepTimer = setInterval(() => {
+            if (!musicOn || !playing) return;
+            const bar = Math.floor(stepCount / 8) % 4;
+            const note = chords[bar][pattern[stepCount % 8]];
+            playSynthNote(note, 0.42, 0.04);
+            if (stepCount % 4 === 0) playSynthNote(note * 0.25, 0.5, 0.055);
+            stepCount++;
+          }, 250);
+        }
+
+        musicBtn.addEventListener('click', () => {
+          musicOn = !musicOn;
+          if (musicOn) {
+            if (!audioCtx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            startMusicLoop();
+          }
+          musicBtn.classList.toggle('active', musicOn);
+          musicBtn.textContent = musicOn ? '🔊 Nhạc' : '🔇 Nhạc';
+        });
+
+        playBtn.addEventListener('click', () => {
+          playing = !playing;
+          playBtn.textContent = playing ? '⏸️ Tạm dừng' : '▶️ Phát tiếp';
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+          t = 0;
+          lastSceneKey = '';
+          playing = true;
+          playBtn.textContent = '⏸️ Tạm dừng';
+          updateScene(0);
+        });
+
+        progressLine.addEventListener('click', (e) => {
+          const rect = progressLine.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          t = ratio * DURATION;
+          lastSceneKey = '';
+          updateScene(t);
+        });
+
+        // Aspect mode switcher
+        document.querySelectorAll('[data-aspect]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-aspect]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.body.classList.remove('frame-9x16', 'frame-16x9');
+            const aspect = btn.dataset.aspect;
+            if (aspect === '9x16') document.body.classList.add('frame-9x16');
+            if (aspect === '16x9') document.body.classList.add('frame-16x9');
+            setTimeout(resizeCanvas, 380);
+            resizeCanvas();
+          });
+        });
+
+        // Clean Screen Record Mode
+        function setCleanMode(val) {
+          document.body.classList.toggle('clean-record', val);
+          if (val) {
+            recordHint.classList.add('show');
+            setTimeout(() => recordHint.classList.remove('show'), 2500);
+          }
+        }
+
+        cleanBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setCleanMode(true);
+        });
+
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('a')) return;
+          if (document.body.classList.contains('clean-record')) {
+            setCleanMode(false);
+          }
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && document.body.classList.contains('clean-record')) {
+            setCleanMode(false);
+          }
+        });
+
+        function loop(now) {
+          const dt = Math.min(0.08, (now - lastTs) / 1000);
+          lastTs = now;
+          if (playing) {
+            t = (t + dt) % DURATION;
+          }
+          updateScene(t);
+          requestAnimationFrame(loop);
+        }
+
+        updateScene(0);
+        requestAnimationFrame(loop);
+      });
+    </script>
+  </body>
+</html>
