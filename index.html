@@ -83,6 +83,7 @@
           <button id="account-btn" class="icon-pill account-pill" title="Đăng nhập / Đồng bộ đa thiết bị">
             <span id="account-icon">👤</span>
             <span id="account-label">Đăng nhập</span>
+            <span class="mini-badge hidden" id="local-pending-badge" title="Số ngày trên máy chưa đồng bộ">0</span>
           </button>
 
           <button id="focus-btn" class="icon-pill focus-toggle-btn" title="Tập trung toàn màn hình" aria-pressed="false">
@@ -364,6 +365,20 @@
               <span class="stat-num" id="stat-group-count">0</span>
               <span class="stat-lbl">Nhóm đang tham gia</span>
             </div>
+          </div>
+
+          <div class="sync-panel-box" id="local-sync-box">
+            <div class="sync-panel-title">🔄 Đồng bộ dữ liệu</div>
+            <p class="sync-panel-desc" id="sync-local-desc">
+              Kiểm tra và đẩy các ngày lưu trên trình duyệt này lên tài khoản hoặc chia sẻ vào nhóm.
+            </p>
+            <div class="inline-input-row">
+              <select id="sync-target-select" class="form-select">
+                <option value="">Đồng bộ lên Cá nhân</option>
+              </select>
+              <button type="button" class="btn-primary btn-sm" id="sync-local-btn">Đồng bộ ngay</button>
+            </div>
+            <p class="form-success hidden" id="sync-local-msg"></p>
           </div>
 
           <div class="modal-actions" style="justify-content: space-between;">

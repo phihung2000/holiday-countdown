@@ -1221,6 +1221,35 @@ body.focus-mode .countdown-grid {
   color: var(--text-muted);
 }
 
+.sync-panel-box {
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.sync-panel-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sync-panel-desc {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.sync-panel-box .form-select {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  font-size: 0.84rem;
+}
+
 .btn-danger {
   border-radius: 12px;
   font-family: var(--font-ui);

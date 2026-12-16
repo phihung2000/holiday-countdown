@@ -496,13 +496,35 @@ Deno.serve(async (req: Request) => {
     if (req.method === "POST" && route === "/events/import") {
       const body = await req.json().catch(() => ({}));
       const items = Array.isArray(body.events) ? body.events : [];
+      const groupId =
+        body.groupId !== null && body.groupId !== undefined && body.groupId !== ""
+          ? Number(body.groupId)
+          : null;
+
+      if (groupId !== null) {
+        const { data: member } = await supabase
+          .from("holiday_group_members")
+          .select("id")
+          .eq("group_id", groupId)
+          .eq("user_id", auth.user.id)
+          .maybeSingle();
+
+        if (!member) {
+          return json({ error: "Bạn không thuộc nhóm này." }, 403);
+        }
+      }
+
+      let importedCount = 0;
 
       if (items.length > 0) {
-        const { data: existingRows } = await supabase
+        const existingQuery = supabase
           .from("holiday_events")
-          .select("name, target_timestamp")
-          .eq("user_id", auth.user.id)
-          .is("group_id", null);
+          .select("name, target_timestamp");
+
+        const { data: existingRows } =
+          groupId !== null
+            ? await existingQuery.eq("group_id", groupId)
+            : await existingQuery.eq("user_id", auth.user.id).is("group_id", null);
 
         const existingKeys = new Set(
           (existingRows ?? []).map(
@@ -511,7 +533,7 @@ Deno.serve(async (req: Request) => {
         );
 
         const toInsert = [];
-        for (const item of items.slice(0, 50)) {
+        for (const item of items.slice(0, 100)) {
           const name = typeof item.name === "string" ? item.name.trim() : "";
           const ts = Number(item.targetTimestamp);
           if (!name || !Number.isFinite(ts)) continue;
@@ -520,7 +542,7 @@ Deno.serve(async (req: Request) => {
           existingKeys.add(key);
           toInsert.push({
             user_id: auth.user.id,
-            group_id: null,
+            group_id: groupId,
             name: name.slice(0, 80),
             tagline:
               typeof item.tagline === "string" ? item.tagline.trim().slice(0, 140) : "",
@@ -538,11 +560,75 @@ Deno.serve(async (req: Request) => {
             .from("holiday_events")
             .insert(toInsert);
           if (batchErr) throw batchErr;
+          importedCount = toInsert.length;
         }
       }
 
       const syncData = await buildSyncPayload(supabase, auth.user);
-      return json(syncData);
+      return json({ importedCount, ...syncData });
+    }
+
+    if (req.method === "POST" && route === "/events/share-group") {
+      const body = await req.json().catch(() => ({}));
+      const groupId = Number(body.groupId);
+      if (!Number.isFinite(groupId)) {
+        return json({ error: "groupId không hợp lệ." }, 400);
+      }
+
+      const { data: member } = await supabase
+        .from("holiday_group_members")
+        .select("id")
+        .eq("group_id", groupId)
+        .eq("user_id", auth.user.id)
+        .maybeSingle();
+
+      if (!member) {
+        return json({ error: "Bạn không thuộc nhóm này." }, 403);
+      }
+
+      const [{ data: personalRows }, { data: groupRows }] = await Promise.all([
+        supabase
+          .from("holiday_events")
+          .select("name, tagline, target_timestamp, emoji, theme_key")
+          .eq("user_id", auth.user.id)
+          .is("group_id", null),
+        supabase
+          .from("holiday_events")
+          .select("name, target_timestamp")
+          .eq("group_id", groupId),
+      ]);
+
+      const groupKeys = new Set(
+        (groupRows ?? []).map((r) => `${r.name.toLowerCase()}__${r.target_timestamp}`)
+      );
+
+      const toInsert = [];
+      for (const p of personalRows ?? []) {
+        const key = `${p.name.toLowerCase()}__${p.target_timestamp}`;
+        if (groupKeys.has(key)) continue;
+        groupKeys.add(key);
+        toInsert.push({
+          user_id: auth.user.id,
+          group_id: groupId,
+          name: p.name,
+          tagline: p.tagline || "",
+          target_timestamp: p.target_timestamp,
+          emoji: p.emoji || "🎉",
+          theme_key: p.theme_key || "gold",
+        });
+      }
+
+      let sharedCount = 0;
+      if (toInsert.length > 0) {
+        const { error: insErr } = await supabase
+          .from("holiday_events")
+          .insert(toInsert);
+        if (insErr) throw insErr;
+        sharedCount = toInsert.length;
+      }
+
+      const syncData = await buildSyncPayload(supabase, auth.user);
+      return json({ sharedCount, ...syncData });
     }
 
     if (req.method === "DELETE" && route.startsWith("/events/")) {

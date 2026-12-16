@@ -93,8 +93,12 @@
     return request('POST', '/events', payload);
   }
 
-  function importLocalEvents(events) {
-    return request('POST', '/events/import', { events });
+  function importLocalEvents(events, groupId = null) {
+    return request('POST', '/events/import', { events, groupId });
+  }
+
+  function sharePersonalToGroup(groupId) {
+    return request('POST', '/events/share-group', { groupId });
   }
 
   function deleteEvent(dbId) {
@@ -122,6 +126,7 @@
     sync,
     createEvent,
     importLocalEvents,
+    sharePersonalToGroup,
     deleteEvent,
     createGroup,
     joinGroup,

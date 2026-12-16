@@ -261,6 +261,7 @@
       // Account & Group buttons
       this.accountBtn = document.getElementById('account-btn');
       this.accountLabelEl = document.getElementById('account-label');
+      this.localPendingBadgeEl = document.getElementById('local-pending-badge');
       this.groupBtn = document.getElementById('group-btn');
       this.groupCountBadgeEl = document.getElementById('group-count-badge');
 
@@ -289,6 +290,10 @@
       this.accountSummaryNameEl = document.getElementById('account-summary-name');
       this.statPersonalCountEl = document.getElementById('stat-personal-count');
       this.statGroupCountEl = document.getElementById('stat-group-count');
+      this.syncTargetSelect = document.getElementById('sync-target-select');
+      this.syncLocalBtn = document.getElementById('sync-local-btn');
+      this.syncLocalDescEl = document.getElementById('sync-local-desc');
+      this.syncLocalMsgEl = document.getElementById('sync-local-msg');
 
       // Group Modal elements
       this.groupModalEl = document.getElementById('group-modal');
@@ -387,11 +392,69 @@
       setInterval(() => this.tick(), 250);
     }
 
+    async getLocalDeviceEvents() {
+      const idbEvents = await db.getAllCustomEvents().catch(() => []);
+      const seen = new Set(
+        idbEvents.map((e) => `${String(e.name).toLowerCase()}__${Number(e.targetTimestamp)}`)
+      );
+      const merged = [...idbEvents];
+
+      // Also scan localStorage in case any legacy custom event arrays were stored there
+      try {
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (!k || k === 'vn_holiday_session_token') continue;
+          const raw = window.localStorage.getItem(k);
+          if (!raw || raw[0] !== '[') continue;
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) continue;
+          for (const item of parsed) {
+            if (
+              item &&
+              typeof item.name === 'string' &&
+              Number.isFinite(Number(item.targetTimestamp))
+            ) {
+              const sig = `${item.name.trim().toLowerCase()}__${Math.trunc(
+                Number(item.targetTimestamp)
+              )}`;
+              if (!seen.has(sig)) {
+                seen.add(sig);
+                merged.push(item);
+              }
+            }
+          }
+        }
+      } catch (_) {
+        // Ignore localStorage parsing errors
+      }
+      return merged;
+    }
+
+    async clearLocalIndexedDbEvents(events) {
+      for (const ev of events) {
+        if (ev && ev.id && String(ev.id).startsWith('custom-')) {
+          await db.deleteCustomEvent(ev.id).catch(() => {});
+        }
+      }
+    }
+
     async loadEventsInitial() {
+      const localEvents = await this.getLocalDeviceEvents();
+
       if (cloud.hasSession()) {
         try {
-          const syncData = await cloud.sync();
+          let syncData = await cloud.sync();
           if (syncData) {
+            if (localEvents.length > 0) {
+              const res = await cloud.importLocalEvents(localEvents, null);
+              await this.clearLocalIndexedDbEvents(localEvents);
+              syncData = res;
+              if (res.importedCount > 0) {
+                this.showToast(
+                  `☁️ Đã tự động đồng bộ ${res.importedCount} ngày từ trình duyệt lên tài khoản!`
+                );
+              }
+            }
             this.applyCloudSync(syncData);
             return;
           }
@@ -402,13 +465,8 @@
 
       this.currentUser = null;
       this.groups = [];
+      this.customRecords = localEvents;
       this.updateAccountUI();
-      try {
-        this.customRecords = await db.getAllCustomEvents();
-      } catch (err) {
-        console.warn('IndexedDB unavailable:', err);
-        this.customRecords = [];
-      }
     }
 
     async syncCloudQuietly() {
@@ -442,10 +500,11 @@
       this.renderGroupModalList();
     }
 
-    updateAccountUI() {
+    async updateAccountUI() {
       if (this.currentUser) {
         this.accountBtn.classList.add('is-logged-in');
         this.accountLabelEl.textContent = this.currentUser.username;
+        this.localPendingBadgeEl.classList.add('hidden');
         this.accountSummaryNameEl.textContent = `@${this.currentUser.username}`;
         const personalCount = this.customRecords.filter((e) => !e.groupId).length;
         this.statPersonalCountEl.textContent = String(personalCount);
@@ -459,12 +518,44 @@
         } else {
           this.groupCountBadgeEl.classList.add('hidden');
         }
+
+        // Update sync target dropdown in Account Modal
+        if (this.syncTargetSelect) {
+          const prevSyncVal = this.syncTargetSelect.value;
+          this.syncTargetSelect.innerHTML =
+            '<option value="">Đồng bộ từ máy → Cá nhân</option>';
+          this.groups.forEach((g) => {
+            const opt = document.createElement('option');
+            opt.value = String(g.id);
+            opt.textContent = `📤 Đưa ngày của tôi → Nhóm: ${g.name}`;
+            this.syncTargetSelect.appendChild(opt);
+          });
+          if ([...this.syncTargetSelect.options].some((o) => o.value === prevSyncVal)) {
+            this.syncTargetSelect.value = prevSyncVal;
+          }
+        }
+
+        if (this.syncLocalDescEl) {
+          const localPending = await db.getAllCustomEvents().catch(() => []);
+          this.syncLocalDescEl.textContent =
+            localPending.length > 0
+              ? `Phát hiện ${localPending.length} ngày lưu tạm trên trình duyệt này. Bấm Đồng bộ để lưu lên Cloud hoặc chia sẻ vào nhóm.`
+              : `Đang có ${personalCount} ngày cá nhân trên tài khoản. Bạn có thể kiểm tra lại bộ nhớ máy hoặc đẩy ngày cá nhân vào nhóm bên dưới.`;
+        }
       } else {
         this.accountBtn.classList.remove('is-logged-in');
         this.accountLabelEl.textContent = 'Đăng nhập';
         this.groupCountBadgeEl.classList.add('hidden');
-        this.customModalSubEl.textContent =
-          'Đang lưu tạm trên thiết bị này. Đăng nhập để đồng bộ mọi thiết bị & chia sẻ nhóm';
+        const localCount = (this.customRecords || []).length;
+        if (localCount > 0) {
+          this.localPendingBadgeEl.textContent = String(localCount);
+          this.localPendingBadgeEl.classList.remove('hidden');
+          this.customModalSubEl.textContent = `Đang có ${localCount} ngày lưu trên máy này. Đăng nhập để đồng bộ lên mọi thiết bị & nhóm`;
+        } else {
+          this.localPendingBadgeEl.classList.add('hidden');
+          this.customModalSubEl.textContent =
+            'Đang lưu tạm trên thiết bị này. Đăng nhập để đồng bộ mọi thiết bị & chia sẻ nhóm';
+        }
       }
 
       // Sync scope dropdown inside Add Event modal
@@ -981,6 +1072,7 @@
         }
         this.customRecords.push(record);
         createdId = record.id;
+        this.updateAccountUI();
       }
 
       if (this.filter === 'official') {
@@ -1009,6 +1101,7 @@
     // ==================== AUTH MODAL ====================
     openAuthModal(mode = 'login', customSub = null) {
       this.authErrorEl.classList.add('hidden');
+      if (this.syncLocalMsgEl) this.syncLocalMsgEl.classList.add('hidden');
       const subEl = document.getElementById('auth-modal-sub');
       if (this.currentUser) {
         this.authGuestViewEl.classList.add('hidden');
@@ -1068,13 +1161,13 @@
             ? await cloud.register(username, password)
             : await cloud.login(username, password);
 
-        // Migrate any existing local IndexedDB events onto this cloud account
-        const localEvents = await db.getAllCustomEvents().catch(() => []);
+        // Migrate any existing local IndexedDB / localStorage events onto this cloud account
+        const localEvents = await this.getLocalDeviceEvents();
+        let importedCount = 0;
         if (localEvents.length > 0) {
-          syncData = await cloud.importLocalEvents(localEvents);
-          for (const ev of localEvents) {
-            await db.deleteCustomEvent(ev.id).catch(() => {});
-          }
+          syncData = await cloud.importLocalEvents(localEvents, null);
+          importedCount = syncData.importedCount || 0;
+          await this.clearLocalIndexedDbEvents(localEvents);
         }
 
         this.applyCloudSync(syncData);
@@ -1085,7 +1178,11 @@
 
         this.closeAuthModal();
         this.sound.playChime();
-        this.showToast(`👋 Xin chào @${this.currentUser.username}! Đã đồng bộ dữ liệu.`);
+        this.showToast(
+          importedCount > 0
+            ? `👋 Xin chào @${this.currentUser.username}! Đã đồng bộ ${importedCount} ngày từ máy lên Cloud.`
+            : `👋 Xin chào @${this.currentUser.username}! Đã đồng bộ dữ liệu.`
+        );
 
         if (this.pendingJoinCode) {
           await this.autoJoinPendingCode();
@@ -1207,13 +1304,20 @@
           this.closeGroupModal();
         });
 
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'tiny-btn';
+        shareBtn.title = 'Đồng bộ toàn bộ ngày cá nhân của bạn vào nhóm này';
+        shareBtn.textContent = '📤 Đồng bộ vào nhóm';
+        shareBtn.addEventListener('click', () => this.handleSharePersonalToGroup(grp));
+
         const leaveBtn = document.createElement('button');
         leaveBtn.type = 'button';
         leaveBtn.className = 'tiny-btn danger';
         leaveBtn.textContent = 'Rời nhóm';
         leaveBtn.addEventListener('click', () => this.handleLeaveGroup(grp));
 
-        actions.append(codeBtn, linkBtn, viewBtn, leaveBtn);
+        actions.append(codeBtn, linkBtn, viewBtn, shareBtn, leaveBtn);
         top.append(nameEl, actions);
 
         const membersRow = document.createElement('div');
@@ -1320,6 +1424,83 @@
       }
     }
 
+    async handleSharePersonalToGroup(grp) {
+      this.groupErrorEl.classList.add('hidden');
+      this.groupSuccessEl.classList.add('hidden');
+      try {
+        // Also import any unsynced local device events directly into this group first
+        const localEvents = await this.getLocalDeviceEvents();
+        let localAdded = 0;
+        if (localEvents.length > 0) {
+          const imp = await cloud.importLocalEvents(localEvents, grp.id);
+          localAdded = imp.importedCount || 0;
+        }
+        const syncData = await cloud.sharePersonalToGroup(grp.id);
+        const totalShared = localAdded + (syncData.sharedCount || 0);
+        this.applyCloudSync(syncData);
+        this.refreshHolidayList();
+        this.groupSuccessEl.textContent =
+          totalShared > 0
+            ? `Đã đồng bộ ${totalShared} ngày vào nhóm "${grp.name}" cho mọi thành viên cùng xem!`
+            : `Tất cả ngày của bạn đã có trong nhóm "${grp.name}" rồi.`;
+        this.groupSuccessEl.classList.remove('hidden');
+      } catch (err) {
+        this.groupErrorEl.textContent = err.message;
+        this.groupErrorEl.classList.remove('hidden');
+      }
+    }
+
+    async handleManualSync() {
+      if (!this.currentUser) return;
+      this.syncLocalMsgEl.classList.add('hidden');
+      this.syncLocalBtn.disabled = true;
+      this.syncLocalBtn.textContent = 'Đang đồng bộ...';
+
+      try {
+        const targetGroupVal = this.syncTargetSelect ? this.syncTargetSelect.value : '';
+        const groupId = targetGroupVal ? Number(targetGroupVal) : null;
+        const localEvents = await this.getLocalDeviceEvents();
+
+        let totalAdded = 0;
+        let syncData = null;
+
+        if (localEvents.length > 0) {
+          syncData = await cloud.importLocalEvents(localEvents, groupId);
+          totalAdded += syncData.importedCount || 0;
+          if (groupId === null) {
+            await this.clearLocalIndexedDbEvents(localEvents);
+          }
+        }
+
+        if (groupId !== null) {
+          syncData = await cloud.sharePersonalToGroup(groupId);
+          totalAdded += syncData.sharedCount || 0;
+        } else if (!syncData) {
+          syncData = await cloud.sync();
+        }
+
+        if (syncData) {
+          this.applyCloudSync(syncData);
+          this.refreshHolidayList();
+        }
+
+        const targetLabel = groupId
+          ? this.groups.find((g) => g.id === groupId)?.name || 'nhóm'
+          : 'tài khoản cá nhân';
+
+        this.syncLocalMsgEl.textContent =
+          totalAdded > 0
+            ? `✅ Đã đồng bộ thêm ${totalAdded} ngày lên ${targetLabel}!`
+            : `✅ Mọi ngày đều đã được đồng bộ đầy đủ với ${targetLabel}.`;
+        this.syncLocalMsgEl.classList.remove('hidden');
+      } catch (err) {
+        this.showToast(`⚠️ ${err.message}`);
+      } finally {
+        this.syncLocalBtn.disabled = false;
+        this.syncLocalBtn.textContent = 'Đồng bộ ngay';
+      }
+    }
+
     setFilter(nextFilter) {
       this.filter = nextFilter;
       if (nextFilter !== 'group') {
@@ -1393,6 +1574,9 @@
         this.closeAuthModal();
         this.openGroupModal();
       });
+      if (this.syncLocalBtn) {
+        this.syncLocalBtn.addEventListener('click', () => this.handleManualSync());
+      }
 
       // Group Modal controls
       this.groupBtn.addEventListener('click', () => this.openGroupModal());
