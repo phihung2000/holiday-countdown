@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a0408" />
-    <title>Intro • Lịch Đếm Ngược Ngày Lễ Việt Nam</title>
+    <title>Tạo Intro • Lịch Đếm Ngược Việt Nam</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -41,6 +41,10 @@
         -webkit-font-smoothing: antialiased;
       }
 
+      .hidden {
+        display: none !important;
+      }
+
       .viewport-shell {
         width: 100%;
         height: 100%;
@@ -50,7 +54,6 @@
         position: relative;
       }
 
-      /* Stage container adapts between Full, 9:16 TikTok frame, and 16:9 FB frame */
       #stage {
         position: relative;
         width: 100%;
@@ -164,7 +167,18 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        transition: opacity 0.35s ease, transform 0.35s ease;
+        animation: sceneIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes sceneIn {
+        from {
+          opacity: 0;
+          transform: translateY(16px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
       }
 
       .scene-kicker {
@@ -299,7 +313,6 @@
         font-weight: 700;
       }
 
-      /* Feature Cards (Scenes 3 & 4) */
       .feature-card {
         width: 100%;
         max-width: 680px;
@@ -338,38 +351,6 @@
         font-size: clamp(0.7rem, 1.4vw, 0.84rem);
       }
 
-      .mock-input {
-        padding: 13px 16px;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.07);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        font-size: clamp(0.86rem, 1.8vw, 1.06rem);
-        font-weight: 700;
-        color: #ffffff;
-        margin-bottom: 12px;
-      }
-
-      .mock-subgrid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-bottom: 14px;
-      }
-
-      .sync-strip {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        flex-wrap: wrap;
-        padding: 12px 16px;
-        border-radius: 16px;
-        background: linear-gradient(90deg, rgba(100, 223, 223, 0.14), rgba(255, 209, 102, 0.14));
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        font-size: clamp(0.8rem, 1.6vw, 0.96rem);
-        font-weight: 700;
-      }
-
       .group-members {
         display: flex;
         gap: 8px;
@@ -384,7 +365,6 @@
         border: 1px solid rgba(255, 255, 255, 0.18);
         font-size: clamp(0.75rem, 1.5vw, 0.9rem);
         font-weight: 700;
-        transition: opacity 0.3s ease;
       }
 
       .member-tag.owner {
@@ -397,6 +377,12 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 10px;
+      }
+
+      @media (max-width: 520px) {
+        .shared-list {
+          grid-template-columns: 1fr;
+        }
       }
 
       .shared-item {
@@ -436,7 +422,6 @@
         color: rgba(248, 249, 252, 0.7);
       }
 
-      /* Final CTA */
       .cta-box {
         margin-top: 8px;
         display: flex;
@@ -481,7 +466,288 @@
         transition: opacity 0.35s ease;
       }
 
-      /* Floating Control Deck */
+      /* ==================== BUILDER / PICKER OVERLAY ==================== */
+      .builder-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(7, 5, 12, 0.82);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+      }
+
+      .builder-card {
+        width: 100%;
+        max-width: 780px;
+        max-height: 92dvh;
+        display: flex;
+        flex-direction: column;
+        border-radius: 26px;
+        background: linear-gradient(165deg, rgba(28, 21, 39, 0.96), rgba(13, 10, 21, 0.98));
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 0 48px -12px var(--glow);
+        overflow: hidden;
+      }
+
+      .builder-head {
+        padding: 20px 24px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .builder-head h2 {
+        font-size: 1.22rem;
+        font-weight: 800;
+      }
+
+      .builder-head p {
+        font-size: 0.82rem;
+        color: rgba(248, 249, 252, 0.7);
+        margin-top: 4px;
+      }
+
+      .builder-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .builder-body {
+        padding: 16px 24px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .quick-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .quick-pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .q-btn {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8f9fc;
+        font-family: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .q-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .q-btn.active {
+        background: var(--accent);
+        color: #140f0a;
+        border-color: var(--accent);
+      }
+
+      .sec-label {
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--accent);
+        letter-spacing: 0.02em;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .picker-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 9px;
+      }
+
+      .pick-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 11px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(255, 255, 255, 0.045);
+        cursor: pointer;
+        text-align: left;
+        color: #f8f9fc;
+        font-family: inherit;
+        transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+      }
+
+      .pick-item:hover {
+        border-color: rgba(255, 255, 255, 0.3);
+        transform: translateY(-1px);
+      }
+
+      .pick-item.selected {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 16%, rgba(20, 16, 28, 0.8));
+      }
+
+      .pick-check {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        margin-top: 2px;
+        border-radius: 6px;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        display: grid;
+        place-items: center;
+        font-size: 0.75rem;
+        font-weight: 900;
+      }
+
+      .pick-item.selected .pick-check {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #140f0a;
+      }
+
+      .pick-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .pick-name {
+        font-size: 0.86rem;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .pick-meta {
+        font-size: 0.72rem;
+        color: rgba(248, 249, 252, 0.65);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .options-box {
+        padding: 13px 15px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      @media (max-width: 600px) {
+        .options-box {
+          grid-template-columns: 1fr;
+        }
+        .builder-head,
+        .builder-body,
+        .builder-foot {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+      }
+
+      .opt-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .opt-group label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: rgba(248, 249, 252, 0.84);
+      }
+
+      .opt-input,
+      .opt-select {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8f9fc;
+        font-family: inherit;
+        font-size: 0.85rem;
+        padding: 9px 11px;
+        outline: none;
+      }
+
+      .opt-select option {
+        background: #1a1524;
+        color: #f8f9fc;
+      }
+
+      .toggle-check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .builder-foot {
+        padding: 14px 24px 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .sel-summary {
+        font-size: 0.82rem;
+        color: rgba(248, 249, 252, 0.78);
+      }
+
+      .btn-start-intro {
+        border: none;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #140f0a;
+        font-family: inherit;
+        font-size: 0.94rem;
+        font-weight: 800;
+        padding: 12px 22px;
+        cursor: pointer;
+        box-shadow: 0 10px 26px var(--glow);
+        transition: transform 0.18s ease;
+      }
+
+      .btn-start-intro:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-start-intro:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      /* Floating Control Dock */
       .control-dock {
         position: fixed;
         bottom: max(14px, env(safe-area-inset-bottom));
@@ -492,7 +758,7 @@
         flex-direction: column;
         align-items: center;
         gap: 8px;
-        width: min(94vw, 760px);
+        width: min(95vw, 820px);
         padding: 10px 14px;
         border-radius: 20px;
         background: rgba(14, 11, 22, 0.82);
@@ -614,20 +880,108 @@
       </div>
     </div>
 
+    <!-- Builder / Selector Overlay -->
+    <div class="builder-overlay" id="builder-overlay" role="dialog" aria-modal="true" aria-labelledby="builder-title">
+      <div class="builder-card">
+        <div class="builder-head">
+          <div>
+            <h2 id="builder-title">🎬 Tạo Intro theo lựa chọn của bạn</h2>
+            <p id="builder-account-status">Đang tải ngày lễ Việt Nam, ngày cá nhân &amp; nhóm...</p>
+          </div>
+          <div class="builder-head-actions">
+            <a href="/" class="q-btn" style="text-decoration:none;">⬅️ Trang chính</a>
+          </div>
+        </div>
+
+        <div class="builder-body">
+          <div class="quick-row">
+            <div class="quick-pills">
+              <button type="button" class="q-btn" id="pick-top3">⚡ 3 ngày gần nhất</button>
+              <button type="button" class="q-btn" id="pick-mine">✨ Ngày của tôi &amp; Nhóm</button>
+              <button type="button" class="q-btn" id="pick-official">🇻🇳 Nghỉ lễ VN</button>
+              <button type="button" class="q-btn" id="pick-clear">Bỏ chọn hết</button>
+            </div>
+          </div>
+
+          <div id="custom-section" class="hidden">
+            <div class="sec-label">
+              <span>✨ Ngày cá nhân &amp; Ngày trong Nhóm của bạn</span>
+              <span id="custom-count-lbl">0 mục</span>
+            </div>
+            <div class="picker-grid" id="custom-picker-grid"></div>
+          </div>
+
+          <div id="group-section" class="hidden">
+            <div class="sec-label">
+              <span>👥 Chọn Nhóm để đưa cảnh giới thiệu nhóm vào Intro</span>
+            </div>
+            <div class="picker-grid" id="group-picker-grid"></div>
+          </div>
+
+          <div>
+            <div class="sec-label">
+              <span>🇻🇳 Ngày lễ Việt Nam (Sắp xếp gần nhất)</span>
+              <span id="holiday-count-lbl">15 lễ</span>
+            </div>
+            <div class="picker-grid" id="holiday-picker-grid"></div>
+          </div>
+
+          <div class="options-box">
+            <div class="opt-group">
+              <label for="slide-duration">Thời lượng mỗi cảnh</label>
+              <select id="slide-duration" class="opt-select">
+                <option value="2.5">Nhanh (2.5 giây / cảnh)</option>
+                <option value="3.5" selected>Vừa chuẩn TikTok (3.5 giây / cảnh)</option>
+                <option value="5">Chậm chill (5 giây / cảnh)</option>
+              </select>
+            </div>
+
+            <div class="opt-group">
+              <label for="cta-input">Link / Tiêu đề cuối Intro</label>
+              <input
+                type="text"
+                id="cta-input"
+                class="opt-input"
+                value="holiday.nphtech.io.vn"
+                maxlength="60"
+              />
+            </div>
+
+            <label class="toggle-check-row">
+              <input type="checkbox" id="opt-include-cta" checked />
+              <span>Thêm cảnh kết thúc Tập trung + Link CTA</span>
+            </label>
+
+            <label class="toggle-check-row">
+              <input type="checkbox" id="opt-clean-auto" />
+              <span>Tự ẩn nút điều khiển khi phát (để quay màn hình)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="builder-foot">
+          <div class="sel-summary" id="sel-summary">Đã chọn 0 mục</div>
+          <button type="button" class="btn-start-intro" id="start-intro-btn">
+            🎬 Tạo &amp; Phát Intro Ngay
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="record-hint" id="record-hint">
       🎬 Đã ẩn thanh điều khiển — Chạm màn hình hoặc bấm Esc để hiện lại
     </div>
 
-    <div class="control-dock" id="control-dock">
-      <div class="progress-line" id="progress-line" title="Bấm để tua video">
+    <div class="control-dock hidden" id="control-dock">
+      <div class="progress-line" id="progress-line" title="Bấm để tua">
         <div class="progress-line-fill" id="progress-fill"></div>
       </div>
       <div class="dock-row">
         <div class="dock-group">
-          <a href="/" class="ctrl-btn">⬅️ Trang chính</a>
+          <button type="button" class="ctrl-btn" id="open-builder-btn">🎛️ Chọn lại ngày</button>
           <button type="button" class="ctrl-btn" id="play-btn">⏸️ Tạm dừng</button>
           <button type="button" class="ctrl-btn" id="restart-btn">↺ Từ đầu</button>
-          <span class="time-readout" id="time-readout">0.0s / 24s</span>
+          <span class="time-readout" id="time-readout">0.0s</span>
         </div>
 
         <div class="dock-group">
@@ -641,11 +995,15 @@
     </div>
 
     <script defer src="../src/lunar.js"></script>
+    <script defer src="../src/db.js"></script>
+    <script defer src="../src/cloud.js"></script>
     <script defer src="../src/holidays.js"></script>
     <script>
-      window.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('DOMContentLoaded', async () => {
         const VN = window.VNCountdown;
-        const { resolveHolidayOccurrence, HOLIDAY_DEFINITIONS } = VN.holidays;
+        const { getSortedUpcomingHolidays } = VN.holidays;
+        const db = VN.db;
+        const cloud = VN.cloud;
 
         const stage = document.getElementById('stage');
         const canvas = document.getElementById('fx-canvas');
@@ -660,20 +1018,51 @@
         const musicBtn = document.getElementById('music-btn');
         const cleanBtn = document.getElementById('clean-btn');
         const recordHint = document.getElementById('record-hint');
+        const controlDock = document.getElementById('control-dock');
 
-        const DURATION = 24.0;
+        const builderOverlay = document.getElementById('builder-overlay');
+        const statusLbl = document.getElementById('builder-account-status');
+        const customSection = document.getElementById('custom-section');
+        const customGrid = document.getElementById('custom-picker-grid');
+        const customCountLbl = document.getElementById('custom-count-lbl');
+        const groupSection = document.getElementById('group-section');
+        const groupGrid = document.getElementById('group-picker-grid');
+        const holidayGrid = document.getElementById('holiday-picker-grid');
+        const holidayCountLbl = document.getElementById('holiday-count-lbl');
+        const selSummary = document.getElementById('sel-summary');
+        const startIntroBtn = document.getElementById('start-intro-btn');
+        const slideDurationEl = document.getElementById('slide-duration');
+        const ctaInputEl = document.getElementById('cta-input');
+        const optIncludeCta = document.getElementById('opt-include-cta');
+        const optCleanAuto = document.getElementById('opt-clean-auto');
+
+        let allItems = [];
+        let userGroups = [];
+        let currentUser = null;
+        let selectedItemIds = new Set();
+        let selectedGroupIds = new Set();
+
+        let slides = [];
+        let slideDuration = 3.5;
+        let totalDuration = 14.0;
         let t = 0;
-        let playing = true;
+        let playing = false;
         let lastTs = performance.now();
-        let lastSceneKey = '';
+        let lastSlideKey = '';
         let W = 0;
         let H = 0;
 
-        // Resolve live Vietnamese holiday dates relative to right now!
-        function getHolidayById(id) {
-          const def = HOLIDAY_DEFINITIONS.find((h) => h.id === id) || HOLIDAY_DEFINITIONS[0];
-          return resolveHolidayOccurrence(def, new Date());
+        function resizeCanvas() {
+          const rect = stage.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = Math.max(320, rect.width);
+          H = Math.max(320, rect.height);
+          canvas.width = Math.floor(W * dpr);
+          canvas.height = Math.floor(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
 
         function splitCountdown(targetDate) {
           const diffMs = Math.max(0, targetDate.getTime() - Date.now());
@@ -690,95 +1079,284 @@
           };
         }
 
-        const tetHoliday = getHolidayById('tet-nguyen-dan');
-        const noelHoliday = getHolidayById('giang-sinh');
-        const vn304Holiday = getHolidayById('giai-phong-mien-nam');
-        const trungThuHoliday = getHolidayById('tet-trung-thu');
-
-        function resizeCanvas() {
-          const rect = stage.getBoundingClientRect();
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          W = Math.max(320, rect.width);
-          H = Math.max(320, rect.height);
-          canvas.width = Math.floor(W * dpr);
-          canvas.height = Math.floor(H * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        function escapeHtml(str) {
+          const div = document.createElement('div');
+          div.textContent = String(str || '');
+          return div.innerHTML;
         }
 
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
+        async function loadData() {
+          const localEvents = await db.getAllCustomEvents().catch(() => []);
+          let cloudEvents = [];
 
-        const PALETTES = {
-          tet: {
-            accent: '#ffb703',
-            accent2: '#ff4d6d',
-            glow: 'rgba(255, 183, 3, 0.48)',
-            bg1: '#1a0408',
-            bg2: '#3f0915',
-            digit: '#ffe082',
-            mode: 'tet',
-          },
-          noel: {
-            accent: '#7bf1a8',
-            accent2: '#ff5c8a',
-            glow: 'rgba(123, 241, 168, 0.4)',
-            bg1: '#071512',
-            bg2: '#113028',
-            digit: '#b7f7d0',
-            mode: 'snow',
-          },
-          vn304: {
-            accent: '#ffd60a',
-            accent2: '#ef233c',
-            glow: 'rgba(239, 35, 60, 0.45)',
-            bg1: '#190507',
-            bg2: '#3d0b12',
-            digit: '#ffe36e',
-            mode: 'stars',
-          },
-          trungthu: {
-            accent: '#ffd166',
-            accent2: '#7209b7',
-            glow: 'rgba(255, 209, 102, 0.44)',
-            bg1: '#070a1f',
-            bg2: '#1a1b4b',
-            digit: '#ffe184',
-            mode: 'lanterns',
-          },
-          sync: {
-            accent: '#64dfdf',
-            accent2: '#ffd166',
-            glow: 'rgba(100, 223, 223, 0.4)',
-            bg1: '#07141f',
-            bg2: '#112c42',
-            digit: '#aef4ff',
-            mode: 'stars',
-          },
-          group: {
-            accent: '#ff758f',
-            accent2: '#ffb3c1',
-            glow: 'rgba(255, 117, 143, 0.42)',
-            bg1: '#1a0710',
-            bg2: '#381023',
-            digit: '#ffc2cf',
-            mode: 'petals',
-          },
-        };
+          if (cloud.hasSession()) {
+            try {
+              const syncData = await cloud.sync();
+              if (syncData) {
+                currentUser = syncData.user || null;
+                userGroups = syncData.groups || [];
+                cloudEvents = syncData.events || [];
+              }
+            } catch (_) {
+              // ignore offline
+            }
+          }
 
-        function setPalette(pal) {
-          const r = document.documentElement.style;
-          r.setProperty('--accent', pal.accent);
-          r.setProperty('--accent2', pal.accent2);
-          r.setProperty('--glow', pal.glow);
-          r.setProperty('--bg1', pal.bg1);
-          r.setProperty('--bg2', pal.bg2);
-          r.setProperty('--digit-color', pal.digit);
+          // Merge cloud + unsynced local events
+          const seen = new Set(
+            cloudEvents.map((e) => `${String(e.name).toLowerCase()}__${Number(e.targetTimestamp)}`)
+          );
+          const combinedCustom = [...cloudEvents];
+          for (const lev of localEvents) {
+            const sig = `${String(lev.name).toLowerCase()}__${Number(lev.targetTimestamp)}`;
+            if (!seen.has(sig)) {
+              seen.add(sig);
+              combinedCustom.push(lev);
+            }
+          }
+
+          allItems = getSortedUpcomingHolidays(new Date(), 'all', combinedCustom);
+
+          if (currentUser) {
+            statusLbl.textContent = `Đã đăng nhập @${currentUser.username} • Chọn ngày lễ, ngày cá nhân & nhóm để dựng Intro`;
+          } else if (combinedCustom.length > 0) {
+            statusLbl.textContent = `Tìm thấy ${combinedCustom.length} ngày lưu trên máy • Tick chọn các ngày muốn đưa vào Intro`;
+          } else {
+            statusLbl.textContent = 'Tick chọn những ngày lễ (hoặc đăng nhập ở Trang chính để lấy ngày & nhóm của bạn)';
+          }
+
+          // Default selection: custom/group items if any (up to 3) + nearest 2-3 holidays
+          const customItems = allItems.filter((i) => i.isCustom);
+          const builtinItems = allItems.filter((i) => !i.isCustom);
+
+          if (customItems.length > 0) {
+            customItems.slice(0, 4).forEach((i) => selectedItemIds.add(i.id));
+            builtinItems.slice(0, 2).forEach((i) => selectedItemIds.add(i.id));
+          } else {
+            ['giang-sinh', 'tet-nguyen-dan', 'giai-phong-mien-nam', 'tet-trung-thu'].forEach((id) => {
+              if (allItems.some((i) => i.id === id)) selectedItemIds.add(id);
+            });
+            if (selectedItemIds.size === 0) {
+              allItems.slice(0, 3).forEach((i) => selectedItemIds.add(i.id));
+            }
+          }
+
+          userGroups.forEach((g) => selectedGroupIds.add(g.id));
+          renderPickerLists();
         }
 
+        function renderPickerLists() {
+          const customItems = allItems.filter((i) => i.isCustom);
+          const builtinItems = allItems.filter((i) => !i.isCustom);
+
+          if (customItems.length > 0) {
+            customSection.classList.remove('hidden');
+            customCountLbl.textContent = `${customItems.length} mục`;
+            customGrid.innerHTML = '';
+            customItems.forEach((item) => {
+              customGrid.appendChild(createPickButton(item));
+            });
+          } else {
+            customSection.classList.add('hidden');
+          }
+
+          if (userGroups.length > 0) {
+            groupSection.classList.remove('hidden');
+            groupGrid.innerHTML = '';
+            userGroups.forEach((grp) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              const isSel = selectedGroupIds.has(grp.id);
+              btn.className = `pick-item${isSel ? ' selected' : ''}`;
+              btn.innerHTML = `
+                <span class="pick-check">${isSel ? '✓' : ''}</span>
+                <div class="pick-info">
+                  <div class="pick-name">👥 ${escapeHtml(grp.name)}</div>
+                  <div class="pick-meta">Mã: ${escapeHtml(grp.inviteCode)} • ${grp.memberCount} thành viên</div>
+                </div>
+              `;
+              btn.addEventListener('click', () => {
+                if (selectedGroupIds.has(grp.id)) selectedGroupIds.delete(grp.id);
+                else selectedGroupIds.add(grp.id);
+                renderPickerLists();
+              });
+              groupGrid.appendChild(btn);
+            });
+          } else {
+            groupSection.classList.add('hidden');
+          }
+
+          holidayCountLbl.textContent = `${builtinItems.length} lễ`;
+          holidayGrid.innerHTML = '';
+          builtinItems.forEach((item) => {
+            holidayGrid.appendChild(createPickButton(item));
+          });
+
+          updateSelectionSummary();
+        }
+
+        function createPickButton(item) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSel = selectedItemIds.has(item.id);
+          btn.className = `pick-item${isSel ? ' selected' : ''}`;
+
+          let meta = item.solarText;
+          if (item.groupId) {
+            meta = `👥 ${item.groupName} (@${item.authorName}) • ${item.solarText}`;
+          } else if (item.isCustom) {
+            meta = `${item.isCloud ? '☁️ Cá nhân' : '💾 Trên máy'} • ${item.solarText}`;
+          }
+
+          btn.innerHTML = `
+            <span class="pick-check">${isSel ? '✓' : ''}</span>
+            <div class="pick-info">
+              <div class="pick-name">${item.emoji} ${escapeHtml(item.name)}</div>
+              <div class="pick-meta">${escapeHtml(meta)}</div>
+            </div>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (selectedItemIds.has(item.id)) selectedItemIds.delete(item.id);
+            else selectedItemIds.add(item.id);
+            renderPickerLists();
+          });
+          return btn;
+        }
+
+        function updateSelectionSummary() {
+          const itemCount = selectedItemIds.size;
+          const grpCount = selectedGroupIds.size;
+          const dur = Number(slideDurationEl.value || 3.5);
+          const extra = (optIncludeCta.checked ? 1 : 0) + grpCount;
+          const totalSec = ((itemCount + extra) * dur).toFixed(0);
+          selSummary.textContent = `Đã chọn ${itemCount} ngày${
+            grpCount > 0 ? ` + ${grpCount} nhóm` : ''
+          } (Tổng ~${totalSec}s)`;
+          startIntroBtn.disabled = itemCount === 0 && grpCount === 0;
+        }
+
+        slideDurationEl.addEventListener('change', updateSelectionSummary);
+        optIncludeCta.addEventListener('change', updateSelectionSummary);
+
+        document.getElementById('pick-top3').addEventListener('click', () => {
+          selectedItemIds.clear();
+          allItems.slice(0, 3).forEach((i) => selectedItemIds.add(i.id));
+          renderPickerLists();
+        });
+
+        document.getElementById('pick-mine').addEventListener('click', () => {
+          selectedItemIds.clear();
+          allItems.filter((i) => i.isCustom).forEach((i) => selectedItemIds.add(i.id));
+          userGroups.forEach((g) => selectedGroupIds.add(g.id));
+          renderPickerLists();
+        });
+
+        document.getElementById('pick-official').addEventListener('click', () => {
+          selectedItemIds.clear();
+          allItems.filter((i) => i.isOfficial).forEach((i) => selectedItemIds.add(i.id));
+          renderPickerLists();
+        });
+
+        document.getElementById('pick-clear').addEventListener('click', () => {
+          selectedItemIds.clear();
+          selectedGroupIds.clear();
+          renderPickerLists();
+        });
+
+        function buildSlidesFromSelection() {
+          slideDuration = Number(slideDurationEl.value || 3.5);
+          const ctaText = ctaInputEl.value.trim() || 'holiday.nphtech.io.vn';
+          bottomBar.textContent = ctaText;
+
+          const chosenItems = allItems.filter((i) => selectedItemIds.has(i.id));
+          const built = [];
+
+          chosenItems.forEach((item, idx) => {
+            let kicker = '🇻🇳 LỊCH ĐẾM NGƯỢC VIỆT NAM';
+            if (item.groupId) {
+              kicker = `👥 NHÓM ${item.groupName.toUpperCase()} • @${item.authorName}`;
+            } else if (item.isCustom) {
+              kicker = '✨ SỰ KIỆN CỦA BẠN';
+            } else if (idx === 0) {
+              kicker = '⏳ SẮP DIỄN RA!';
+            } else if (item.isOfficial) {
+              kicker = '🇻🇳 NGHỈ LỄ CHÍNH THỨC';
+            }
+
+            built.push({
+              key: `item-${item.id}`,
+              kind: 'countdown',
+              item,
+              kicker,
+              pal: {
+                accent: item.theme.accent,
+                accent2: item.theme.accent2,
+                glow: item.theme.glow,
+                bg1: item.theme.bg1,
+                bg2: item.theme.bg2,
+                digit: item.theme.digitColor || '#ffe082',
+                mode: item.particleMode || 'fireworks',
+              },
+              hideBars: false,
+            });
+          });
+
+          // Group spotlight slides for each selected group
+          userGroups
+            .filter((g) => selectedGroupIds.has(g.id))
+            .forEach((grp) => {
+              const groupEvents = allItems
+                .filter((i) => i.groupId === grp.id)
+                .slice(0, 4);
+              built.push({
+                key: `grp-${grp.id}`,
+                kind: 'group',
+                grp,
+                groupEvents,
+                pal: {
+                  accent: '#ff758f',
+                  accent2: '#ffb3c1',
+                  glow: 'rgba(255, 117, 143, 0.42)',
+                  bg1: '#1a0710',
+                  bg2: '#381023',
+                  digit: '#ffc2cf',
+                  mode: 'petals',
+                },
+                hideBars: false,
+              });
+            });
+
+          // Optional CTA Finale slide (uses first chosen item or Tết)
+          if (optIncludeCta.checked && built.length > 0) {
+            const heroItem = chosenItems[0] || allItems[0];
+            built.push({
+              key: 'finale-cta',
+              kind: 'cta',
+              item: heroItem,
+              ctaText,
+              pal: {
+                accent: heroItem.theme.accent,
+                accent2: heroItem.theme.accent2,
+                glow: heroItem.theme.glow,
+                bg1: heroItem.theme.bg1,
+                bg2: heroItem.theme.bg2,
+                digit: heroItem.theme.digitColor || '#ffe082',
+                mode: 'fireworks',
+              },
+              hideBars: true,
+            });
+          }
+
+          slides = built;
+          totalDuration = Math.max(1, slides.length * slideDuration);
+        }
+
+        // Particles Engine
         const ambient = Array.from({ length: 65 }, (_, i) => ({
           x: ((i * 73) % 100) / 100,
           y: ((i * 41) % 100) / 100,
-          vx: (((i % 9) - 4) * 0.008),
+          vx: ((i % 9) - 4) * 0.008,
           vy: 0.05 + (i % 7) * 0.015,
           size: 5 + (i % 6) * 1.4,
           phase: i * 0.7,
@@ -787,19 +1365,7 @@
           alt: i % 2 === 0,
         }));
 
-        const bursts = [
-          { t0: 0.45, x: 0.22, y: 0.22, color: '#ffd166' },
-          { t0: 1.5, x: 0.78, y: 0.2, color: '#ff4d6d' },
-          { t0: 4.5, x: 0.24, y: 0.25, color: '#7bf1a8' },
-          { t0: 7.9, x: 0.76, y: 0.22, color: '#ffd166' },
-          { t0: 20.1, x: 0.2, y: 0.22, color: '#ffb703' },
-          { t0: 20.6, x: 0.8, y: 0.2, color: '#ff4d6d' },
-          { t0: 21.5, x: 0.5, y: 0.16, color: '#64dfdf' },
-          { t0: 22.4, x: 0.28, y: 0.26, color: '#ffd166' },
-          { t0: 22.9, x: 0.74, y: 0.25, color: '#ff758f' },
-        ];
-
-        function drawParticles(sec, mode, pal) {
+        function drawParticles(sec, slideLocalT, mode, pal) {
           ctx.clearRect(0, 0, W, H);
           for (const p of ambient) {
             const px = ((p.x + p.vx * sec + Math.sin(sec * 1.3 + p.phase) * 0.02) % 1 + 1) % 1;
@@ -859,45 +1425,66 @@
             ctx.restore();
           }
 
-          for (const b of bursts) {
-            const dt = sec - b.t0;
-            if (dt < 0 || dt > 1.7) continue;
-            const prog = dt / 1.7;
-            const cx = b.x * W;
-            const cy = b.y * H;
-            const radius = Math.min(W, H) * 0.22;
-            const count = 30;
-            for (let i = 0; i < count; i++) {
-              const ang = (Math.PI * 2 * i) / count + (i % 2) * 0.1;
-              const dist = (1 - Math.pow(1 - prog, 2.5)) * (radius + (i % 3) * 26);
-              const sx = cx + Math.cos(ang) * dist;
-              const sy = cy + Math.sin(ang) * dist + prog * prog * 65;
-              ctx.save();
-              ctx.globalAlpha = Math.max(0, 1 - prog * 1.05);
-              ctx.fillStyle = i % 3 === 0 ? '#ffffff' : b.color;
-              ctx.shadowColor = b.color;
-              ctx.shadowBlur = 12;
-              ctx.beginPath();
-              ctx.arc(sx, sy, 3.2 * (1 - prog * 0.5), 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-            }
+          // Firework burst at start of each slide when in fireworks/tet mode
+          if (mode === 'fireworks' || mode === 'tet') {
+            const burstTimes = [0.25, 1.35];
+            burstTimes.forEach((bt, bi) => {
+              const dt = slideLocalT - bt;
+              if (dt < 0 || dt > 1.6) return;
+              const prog = dt / 1.6;
+              const cx = (bi === 0 ? 0.22 : 0.78) * W;
+              const cy = (bi === 0 ? 0.22 : 0.2) * H;
+              const radius = Math.min(W, H) * 0.21;
+              const color = bi === 0 ? pal.accent : pal.accent2;
+              for (let i = 0; i < 28; i++) {
+                const ang = (Math.PI * 2 * i) / 28;
+                const dist = (1 - Math.pow(1 - prog, 2.5)) * (radius + (i % 3) * 24);
+                const sx = cx + Math.cos(ang) * dist;
+                const sy = cy + Math.sin(ang) * dist + prog * prog * 60;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - prog * 1.05);
+                ctx.fillStyle = i % 3 === 0 ? '#ffffff' : color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 3.2 * (1 - prog * 0.5), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+              }
+            });
           }
         }
 
-        function getSceneSpec(sec) {
-          if (sec < 4.2) {
-            const cd = splitCountdown(tetHoliday.targetDate);
-            return {
-              key: 's1',
-              pal: PALETTES.tet,
-              hideBars: false,
-              cd,
-              html: `
+        function setPalette(pal) {
+          const r = document.documentElement.style;
+          r.setProperty('--accent', pal.accent);
+          r.setProperty('--accent2', pal.accent2);
+          r.setProperty('--glow', pal.glow);
+          r.setProperty('--bg1', pal.bg1);
+          r.setProperty('--bg2', pal.bg2);
+          r.setProperty('--digit-color', pal.digit);
+        }
+
+        function renderCurrentFrame(sec) {
+          if (slides.length === 0) return;
+          const idx = Math.min(slides.length - 1, Math.floor(sec / slideDuration));
+          const slide = slides[idx];
+          const localT = sec - idx * slideDuration;
+
+          if (slide.key !== lastSlideKey) {
+            lastSlideKey = slide.key;
+            setPalette(slide.pal);
+            brandPill.style.opacity = slide.hideBars ? '0' : '1';
+            bottomBar.style.opacity = slide.hideBars ? '0' : '1';
+
+            if (slide.kind === 'countdown') {
+              const item = slide.item;
+              const cd = splitCountdown(item.targetDate);
+              layer.innerHTML = `
                 <div class="scene-wrap">
-                  <div class="scene-kicker">⏳ SẮP TẾT NGUYÊN ĐÁN RỒI!</div>
-                  <h1 class="hero-heading">🧧 ${tetHoliday.name}</h1>
-                  <p class="hero-sub">${tetHoliday.tagline}</p>
+                  <div class="scene-kicker">${escapeHtml(slide.kicker)}</div>
+                  <h1 class="hero-heading">${item.emoji} ${escapeHtml(item.name)}</h1>
+                  <p class="hero-sub">${escapeHtml(item.tagline)}</p>
                   <div class="cd-grid">
                     <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
                     <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
@@ -905,227 +1492,125 @@
                     <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
                   </div>
                   <div class="date-badges">
-                    <span class="date-badge">Dương lịch: ${tetHoliday.solarText}</span>
-                    <span class="date-badge">${tetHoliday.lunarText}</span>
+                    <span class="date-badge">${escapeHtml(item.solarText)}</span>
+                    <span class="date-badge">${escapeHtml(item.lunarText)}</span>
                   </div>
                 </div>
-              `,
-            };
-          }
+              `;
+            } else if (slide.kind === 'group') {
+              const grp = slide.grp;
+              const todayStart = new Date();
+              todayStart.setHours(0, 0, 0, 0);
+              const membersHtml = (grp.members || [])
+                .slice(0, 8)
+                .map(
+                  (m) =>
+                    `<span class="member-tag${m.role === 'owner' ? ' owner' : ''}">${
+                      m.role === 'owner' ? '👑 ' : ''
+                    }@${escapeHtml(m.username)}</span>`
+                )
+                .join('');
 
-          if (sec < 9.6) {
-            const st = sec - 4.2;
-            if (st < 1.8) {
-              const cd = splitCountdown(noelHoliday.targetDate);
-              return {
-                key: 's2a',
-                pal: PALETTES.noel,
-                hideBars: false,
-                cd,
-                html: `
-                  <div class="scene-wrap">
-                    <div class="scene-kicker">✨ 15 NGÀY LỄ VIỆT NAM TỰ ĐỘNG</div>
-                    <h1 class="hero-heading">🎄 ${noelHoliday.name}</h1>
-                    <p class="hero-sub">Tuyết rơi mùa đông • Đổi màu giao diện theo từng dịp lễ</p>
-                    <div class="cd-grid">
-                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
-                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
-                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
-                      <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
-                    </div>
-                    <div class="date-badges">
-                      <span class="date-badge">${noelHoliday.solarText} • Dương lịch</span>
-                      <span class="date-badge">Tuyết rơi + Pháo hoa</span>
-                    </div>
-                  </div>
-                `,
-              };
-            }
-            if (st < 3.6) {
-              const cd = splitCountdown(vn304Holiday.targetDate);
-              return {
-                key: 's2b',
-                pal: PALETTES.vn304,
-                hideBars: false,
-                cd,
-                html: `
-                  <div class="scene-wrap">
-                    <div class="scene-kicker">🇻🇳 TỰ TÍNH ÂM LỊCH &amp; DƯƠNG LỊCH</div>
-                    <h1 class="hero-heading">⭐ ${vn304Holiday.name}</h1>
-                    <p class="hero-sub">Không bỏ lỡ 30/4 • 1/5 • Giỗ Tổ 10/3 • Quốc khánh 2/9</p>
-                    <div class="cd-grid">
-                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
-                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
-                      <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
-                      <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
-                    </div>
-                    <div class="date-badges">
-                      <span class="date-badge">${vn304Holiday.solarText} • Nghỉ lễ chính thức</span>
-                      <span class="date-badge">${vn304Holiday.lunarText}</span>
-                    </div>
-                  </div>
-                `,
-              };
-            }
-            const cd = splitCountdown(trungThuHoliday.targetDate);
-            return {
-              key: 's2c',
-              pal: PALETTES.trungthu,
-              hideBars: false,
-              cd,
-              html: `
+              const eventsHtml =
+                slide.groupEvents.length > 0
+                  ? slide.groupEvents
+                      .map((ev) => {
+                        const dStart = new Date(
+                          ev.targetDate.getFullYear(),
+                          ev.targetDate.getMonth(),
+                          ev.targetDate.getDate()
+                        ).getTime();
+                        const diffDays = Math.round((dStart - todayStart.getTime()) / 86400000);
+                        const badge = diffDays === 0 ? 'Hôm nay!' : diffDays > 0 ? `Còn ${diffDays} ngày` : 'Đã qua';
+                        return `
+                          <div class="shared-item">
+                            <div class="shared-item-top"><span>${ev.emoji}</span><span class="shared-days">${badge}</span></div>
+                            <div class="shared-name">${escapeHtml(ev.name)}</div>
+                            <div class="shared-meta">Thêm bởi @${escapeHtml(ev.authorName)}</div>
+                          </div>
+                        `;
+                      })
+                      .join('')
+                  : `<div class="shared-item" style="grid-column:1/-1;"><div class="shared-name">Tham gia nhóm bằng mã: ${escapeHtml(
+                      grp.inviteCode
+                    )}</div><div class="shared-meta">Cùng thêm và đếm ngược ngày quan trọng!</div></div>`;
+
+              layer.innerHTML = `
                 <div class="scene-wrap">
-                  <div class="scene-kicker">🏮 ĐÈN LỒNG BAY &amp; HOA MAI RƠI</div>
-                  <h1 class="hero-heading">🌕 ${trungThuHoliday.name}</h1>
-                  <p class="hero-sub">Chạm nền trời là bắn pháo hoa ngay lập tức!</p>
+                  <div class="scene-kicker">👥 CÙNG ĐẾM NGƯỢC TRONG NHÓM</div>
+                  <h1 class="hero-heading">Nhóm: ${escapeHtml(grp.name)}</h1>
+                  <p class="hero-sub">Nhập mã mời để gia nhập nhóm &amp; xem mọi ngày lễ cả nhóm cùng thêm!</p>
+                  <div class="feature-card">
+                    <div class="fc-row">
+                      <div class="fc-title">👥 ${grp.memberCount} thành viên</div>
+                      <div class="fc-pill">Mã: ${escapeHtml(grp.inviteCode)}</div>
+                    </div>
+                    <div class="group-members">${membersHtml}</div>
+                    <div class="shared-list">${eventsHtml}</div>
+                  </div>
+                </div>
+              `;
+            } else {
+              const item = slide.item;
+              const cd = splitCountdown(item.targetDate);
+              layer.innerHTML = `
+                <div class="scene-wrap">
+                  <div class="scene-kicker">🎯 CHẾ ĐỘ TẬP TRUNG FULL MÀN HÌNH</div>
+                  <h1 class="hero-heading">${item.emoji} ${escapeHtml(item.name)}</h1>
                   <div class="cd-grid">
                     <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
                     <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
                     <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
                     <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
                   </div>
-                  <div class="date-badges">
-                    <span class="date-badge">${trungThuHoliday.solarText}</span>
-                    <span class="date-badge">${trungThuHoliday.lunarText}</span>
+                  <div class="cta-box">
+                    <a href="/" class="url-pill">${escapeHtml(slide.ctaText)}</a>
+                    <div class="cta-sub">Miễn phí 100% • Dùng ngay trên iPhone, Android &amp; PC</div>
                   </div>
                 </div>
-              `,
-            };
-          }
-
-          if (sec < 14.8) {
-            return {
-              key: 's3',
-              pal: PALETTES.sync,
-              hideBars: false,
-              cd: null,
-              html: `
-                <div class="scene-wrap">
-                  <div class="scene-kicker">➕ TỰ THÊM NGÀY &amp; ĐỒNG BỘ MỌI MÁY</div>
-                  <h1 class="hero-heading">Thêm ngày riêng cực nhanh</h1>
-                  <p class="hero-sub">Đăng nhập tài khoản bất kỳ — Lưu lên Cloud, mở máy nào cũng thấy!</p>
-                  <div class="feature-card">
-                    <div class="fc-row">
-                      <div class="fc-title">✨ Sự kiện của bạn</div>
-                      <div class="fc-pill">☁️ Đã đồng bộ</div>
-                    </div>
-                    <div class="mock-input" id="typed-mock">🎂 Sinh nhật &amp; Chuyến đi Đà Lạt</div>
-                    <div class="mock-subgrid">
-                      <div class="mock-input" style="margin:0;">📅 28/12/2026</div>
-                      <div class="mock-input" style="margin:0;">⏰ 20:00</div>
-                    </div>
-                    <div class="sync-strip">
-                      <span>📱 iPhone</span><span>⇄</span><span>💻 Laptop</span><span>⇄</span><span>🤖 Android</span>
-                    </div>
-                  </div>
-                </div>
-              `,
-            };
-          }
-
-          if (sec < 19.8) {
-            return {
-              key: 's4',
-              pal: PALETTES.group,
-              hideBars: false,
-              cd: null,
-              html: `
-                <div class="scene-wrap">
-                  <div class="scene-kicker">👥 TẠO NHÓM • NHẬP MÃ MỜI</div>
-                  <h1 class="hero-heading">Đếm ngược chung cả hội</h1>
-                  <p class="hero-sub">Gửi mã mời cho người yêu, gia đình hoặc team — Ai thêm ngày cả nhóm cùng thấy!</p>
-                  <div class="feature-card">
-                    <div class="fc-row">
-                      <div class="fc-title">👥 Nhóm: Gia Đình &amp; Team</div>
-                      <div class="fc-pill">Mã: NPH829</div>
-                    </div>
-                    <div class="group-members">
-                      <span class="member-tag owner">👑 @hung</span>
-                      <span class="member-tag" id="m-2">❤️ @linh</span>
-                      <span class="member-tag" id="m-3">🚀 @minh</span>
-                    </div>
-                    <div class="shared-list">
-                      <div class="shared-item">
-                        <div class="shared-item-top"><span>✈️</span><span class="shared-days">Còn 12 ngày</span></div>
-                        <div class="shared-name">Du lịch Đà Lạt</div>
-                        <div class="shared-meta">Thêm bởi @linh</div>
-                      </div>
-                      <div class="shared-item">
-                        <div class="shared-item-top"><span>🎉</span><span class="shared-days">Còn 20 ngày</span></div>
-                        <div class="shared-name">Year End Party</div>
-                        <div class="shared-meta">Thêm bởi @minh</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              `,
-            };
-          }
-
-          const cd = splitCountdown(tetHoliday.targetDate);
-          return {
-            key: 's5',
-            pal: PALETTES.tet,
-            hideBars: true,
-            cd,
-            html: `
-              <div class="scene-wrap">
-                <div class="scene-kicker">🎯 CHẾ ĐỘ TẬP TRUNG FULL MÀN HÌNH</div>
-                <h1 class="hero-heading">🧧 ${tetHoliday.name}</h1>
-                <div class="cd-grid">
-                  <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-d">${cd.d}</div><div class="cd-lbl">NGÀY</div></div></div>
-                  <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-h">${cd.h}</div><div class="cd-lbl">GIỜ</div></div></div>
-                  <div class="cd-card"><div class="cd-inner"><div class="cd-num" id="i-m">${cd.m}</div><div class="cd-lbl">PHÚT</div></div></div>
-                  <div class="cd-card is-sec"><div class="cd-inner"><div class="cd-num" id="i-s">${cd.s}</div><div class="cd-lbl">GIÂY</div></div></div>
-                </div>
-                <div class="cta-box">
-                  <a href="/" class="url-pill">holiday.nphtech.io.vn</a>
-                  <div class="cta-sub">Miễn phí 100% • Dùng ngay trên iPhone, Android &amp; PC</div>
-                </div>
-              </div>
-            `,
-          };
-        }
-
-        function updateScene(sec) {
-          const spec = getSceneSpec(sec);
-          if (spec.key !== lastSceneKey) {
-            lastSceneKey = spec.key;
-            setPalette(spec.pal);
-            brandPill.style.opacity = spec.hideBars ? '0' : '1';
-            bottomBar.style.opacity = spec.hideBars ? '0' : '1';
-            layer.innerHTML = spec.html;
-          } else if (spec.cd) {
+              `;
+            }
+          } else if (slide.kind === 'countdown' || slide.kind === 'cta') {
+            const cd = splitCountdown(slide.item.targetDate);
             const dEl = document.getElementById('i-d');
             const hEl = document.getElementById('i-h');
             const mEl = document.getElementById('i-m');
             const sEl = document.getElementById('i-s');
-            if (dEl) dEl.textContent = spec.cd.d;
-            if (hEl) hEl.textContent = spec.cd.h;
-            if (mEl) mEl.textContent = spec.cd.m;
-            if (sEl) sEl.textContent = spec.cd.s;
+            if (dEl) dEl.textContent = cd.d;
+            if (hEl) hEl.textContent = cd.h;
+            if (mEl) mEl.textContent = cd.m;
+            if (sEl) sEl.textContent = cd.s;
           }
 
-          if (spec.key === 's3') {
-            const st = sec - 9.6;
-            const full = '🎂 Sinh nhật & Chuyến đi Đà Lạt';
-            const n = Math.min(full.length, Math.floor((st / 1.8) * full.length));
-            const el = document.getElementById('typed-mock');
-            if (el) el.textContent = full.slice(0, n) + (st < 2.2 ? '|' : '');
-          } else if (spec.key === 's4') {
-            const st = sec - 14.8;
-            const m2 = document.getElementById('m-2');
-            const m3 = document.getElementById('m-3');
-            if (m2) m2.style.opacity = st > 0.7 ? '1' : '0.25';
-            if (m3) m3.style.opacity = st > 1.3 ? '1' : '0.25';
-          }
-
-          drawParticles(sec, spec.pal.mode, spec.pal);
-          progressFill.style.width = `${((sec / DURATION) * 100).toFixed(2)}%`;
-          timeReadout.textContent = `${sec.toFixed(1)}s / 24s`;
+          drawParticles(sec, localT, slide.pal.mode, slide.pal);
+          progressFill.style.width = `${((sec / totalDuration) * 100).toFixed(2)}%`;
+          timeReadout.textContent = `${sec.toFixed(1)}s / ${totalDuration.toFixed(0)}s`;
         }
 
-        // Optional Web Audio festive music loop synced to playback
+        // Start playback from builder
+        startIntroBtn.addEventListener('click', () => {
+          buildSlidesFromSelection();
+          if (slides.length === 0) return;
+          builderOverlay.classList.add('hidden');
+          controlDock.classList.remove('hidden');
+          t = 0;
+          lastSlideKey = '';
+          playing = true;
+          playBtn.textContent = '⏸️ Tạm dừng';
+          renderCurrentFrame(0);
+          if (optCleanAuto.checked) {
+            setCleanMode(true);
+          }
+        });
+
+        document.getElementById('open-builder-btn').addEventListener('click', () => {
+          playing = false;
+          setCleanMode(false);
+          controlDock.classList.add('hidden');
+          builderOverlay.classList.remove('hidden');
+        });
+
+        // Music synth
         let audioCtx = null;
         let musicOn = false;
         let musicStepTimer = null;
@@ -1186,21 +1671,20 @@
 
         document.getElementById('restart-btn').addEventListener('click', () => {
           t = 0;
-          lastSceneKey = '';
+          lastSlideKey = '';
           playing = true;
           playBtn.textContent = '⏸️ Tạm dừng';
-          updateScene(0);
+          renderCurrentFrame(0);
         });
 
         progressLine.addEventListener('click', (e) => {
           const rect = progressLine.getBoundingClientRect();
           const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-          t = ratio * DURATION;
-          lastSceneKey = '';
-          updateScene(t);
+          t = ratio * totalDuration;
+          lastSlideKey = '';
+          renderCurrentFrame(t);
         });
 
-        // Aspect mode switcher
         document.querySelectorAll('[data-aspect]').forEach((btn) => {
           btn.addEventListener('click', () => {
             document.querySelectorAll('[data-aspect]').forEach((b) => b.classList.remove('active'));
@@ -1214,7 +1698,6 @@
           });
         });
 
-        // Clean Screen Record Mode
         function setCleanMode(val) {
           document.body.classList.toggle('clean-record', val);
           if (val) {
@@ -1244,14 +1727,20 @@
         function loop(now) {
           const dt = Math.min(0.08, (now - lastTs) / 1000);
           lastTs = now;
-          if (playing) {
-            t = (t + dt) % DURATION;
+          if (playing && slides.length > 0) {
+            t = (t + dt) % totalDuration;
+            renderCurrentFrame(t);
+          } else if (slides.length === 0) {
+            // Subtle background animation behind the picker overlay
+            drawParticles(now / 1000, 10, 'tet', {
+              accent: '#ffb703',
+              accent2: '#ff4d6d',
+            });
           }
-          updateScene(t);
           requestAnimationFrame(loop);
         }
 
-        updateScene(0);
+        await loadData();
         requestAnimationFrame(loop);
       });
     </script>
